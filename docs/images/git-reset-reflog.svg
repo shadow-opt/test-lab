@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 295" width="780" height="295">
+
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: system-ui, -apple-system, sans-serif; font-size: 15px; font-weight: 600; fill: #1f2937; }
+    .label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; fill: #1f2937; }
+    .sub { font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #4b5563; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #111827; }
+    .code-sm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #374151; }
+    .commit { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; rx: 8; }
+    .commit-dim { fill: #f3f4f6; stroke: #9ca3af; stroke-width: 1.6; stroke-dasharray: 5 3; rx: 8; }
+    .commit-hi { fill: #ecfdf5; stroke: #059669; stroke-width: 2; rx: 8; }
+    .blob { fill: #fefce8; stroke: #ca8a04; stroke-width: 1.6; rx: 14; }
+    .branch { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.6; rx: 6; }
+    .head { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.8; rx: 6; }
+    .box { fill: #f9fafb; stroke: #6b7280; stroke-width: 1.5; rx: 8; }
+    .box-blue { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 8; }
+    .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; rx: 8; }
+    .box-green { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.5; rx: 8; }
+    .arrow { stroke: #374151; stroke-width: 1.7; fill: none; marker-end: url(#arr); }
+    .arrow-blue { stroke: #2563eb; stroke-width: 1.7; fill: none; marker-end: url(#arr-blue); }
+    .arrow-red { stroke: #dc2626; stroke-width: 1.7; fill: none; marker-end: url(#arr-red); }
+    .arrow-green { stroke: #16a34a; stroke-width: 1.7; fill: none; marker-end: url(#arr-green); }
+    .arrow-dash { stroke: #6b7280; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="780" height="295" rx="10"/>
+
+  <text class="title" x="390" y="28" text-anchor="middle">git reset --hard 之后为什么 reflog 还能救回提交</text>
+
+  <text class="sub" x="35" y="60" font-weight="600">1. 执行 git reset --hard HEAD~1 后：C2 仍在对象库里，只是 main 退回了 C1</text>
+
+  <rect class="commit" x="40" y="80" width="95" height="44"/>
+  <text class="code" x="87" y="107" text-anchor="middle">C0</text>
+
+  <rect class="commit" x="180" y="80" width="130" height="44"/>
+  <text class="code" x="245" y="107" text-anchor="middle">C1 (7a1c2d0)</text>
+
+  <rect class="commit-dim" x="370" y="80" width="170" height="44"/>
+  <text class="code" x="455" y="100" text-anchor="middle">C2 (9f4e8b1)</text>
+  <text class="sub" x="455" y="116" text-anchor="middle">Add secret treasure</text>
+
+  <path class="arrow" d="M 180 102 L 143 102"/>
+  <path class="arrow-dash" d="M 370 102 L 318 102"/>
+
+  <rect class="branch" x="205" y="142" width="80" height="28"/>
+  <text class="code" x="245" y="161" text-anchor="middle">main</text>
+  <path class="arrow-green" d="M 245 142 L 245 130"/>
+
+  <rect class="head" x="85" y="142" width="80" height="28"/>
+  <text class="code" x="125" y="161" text-anchor="middle">HEAD</text>
+  <path class="arrow-red" d="M 165 156 L 199 156"/>
+
+  <rect class="box-amber" x="585" y="78" width="165" height="48"/>
+  <text class="code-sm" x="667" y="98" text-anchor="middle">reflog 记录：</text>
+  <text class="code-sm" x="667" y="116" text-anchor="middle">HEAD@{1} = 9f4e8b1</text>
+  <path class="arrow-dash" d="M 585 102 L 548 102"/>
+
+  <text class="sub" x="35" y="204" font-weight="600">2. 执行 git cherry-pick 9f4e8b1 后：把 C2 的改动重新应用到 main 上</text>
+
+  <rect class="commit" x="40" y="222" width="95" height="44"/>
+  <text class="code" x="87" y="249" text-anchor="middle">C0</text>
+
+  <rect class="commit" x="180" y="222" width="130" height="44"/>
+  <text class="code" x="245" y="249" text-anchor="middle">C1 (7a1c2d0)</text>
+
+  <rect class="commit-hi" x="370" y="222" width="185" height="44"/>
+  <text class="code" x="462" y="242" text-anchor="middle">C2' (恢复后的提交)</text>
+  <text class="sub" x="462" y="258" text-anchor="middle">包含 treasure.txt</text>
+
+  <path class="arrow" d="M 180 244 L 143 244"/>
+  <path class="arrow-green" d="M 370 244 L 318 244"/>
+
+  <rect class="branch" x="605" y="230" width="135" height="28"/>
+  <text class="code" x="672" y="249" text-anchor="middle">HEAD -&gt; main</text>
+  <path class="arrow-green" d="M 605 244 L 563 244"/>
+
+</svg>

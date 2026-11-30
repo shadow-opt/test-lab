@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 265" width="760" height="265">
+
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: system-ui, -apple-system, sans-serif; font-size: 15px; font-weight: 600; fill: #1f2937; }
+    .label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; fill: #1f2937; }
+    .sub { font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #4b5563; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #111827; }
+    .code-sm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #374151; }
+    .commit { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; rx: 8; }
+    .commit-dim { fill: #f3f4f6; stroke: #9ca3af; stroke-width: 1.6; stroke-dasharray: 5 3; rx: 8; }
+    .commit-hi { fill: #ecfdf5; stroke: #059669; stroke-width: 2; rx: 8; }
+    .blob { fill: #fefce8; stroke: #ca8a04; stroke-width: 1.6; rx: 14; }
+    .branch { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.6; rx: 6; }
+    .head { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.8; rx: 6; }
+    .box { fill: #f9fafb; stroke: #6b7280; stroke-width: 1.5; rx: 8; }
+    .box-blue { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 8; }
+    .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; rx: 8; }
+    .box-green { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.5; rx: 8; }
+    .box-red { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.5; rx: 8; }
+    .arrow { stroke: #374151; stroke-width: 1.7; fill: none; marker-end: url(#arr); }
+    .arrow-blue { stroke: #2563eb; stroke-width: 1.7; fill: none; marker-end: url(#arr-blue); }
+    .arrow-red { stroke: #dc2626; stroke-width: 1.7; fill: none; marker-end: url(#arr-red); }
+    .arrow-green { stroke: #16a34a; stroke-width: 1.7; fill: none; marker-end: url(#arr-green); }
+    .arrow-dash { stroke: #6b7280; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="760" height="265" rx="10"/>
+
+  <text class="title" x="380" y="28" text-anchor="middle">Git 的三个工作区域与常用命令流向</text>
+
+  <!-- Box 1: Working Directory -->
+  <rect class="box-amber" x="35" y="60" width="176" height="125"/>
+  <text class="label" x="123" y="88" text-anchor="middle" font-weight="600">工作区</text>
+  <text class="sub" x="123" y="106" text-anchor="middle">(Working Directory)</text>
+  <text class="sub" x="123" y="136" text-anchor="middle">磁盘上直接编辑的</text>
+  <text class="sub" x="123" y="155" text-anchor="middle">源码与普通文件</text>
+
+  <!-- Box 2: Staging Area -->
+  <rect class="box-blue" x="292" y="60" width="176" height="125"/>
+  <text class="label" x="380" y="88" text-anchor="middle" font-weight="600">暂存区</text>
+  <text class="sub" x="380" y="106" text-anchor="middle">(Staging Area / Index)</text>
+  <text class="sub" x="380" y="136" text-anchor="middle">准备打包进下一次</text>
+  <text class="sub" x="380" y="155" text-anchor="middle">Commit 的改动清单</text>
+
+  <!-- Box 3: Repository -->
+  <rect class="box-green" x="549" y="60" width="176" height="125"/>
+  <text class="label" x="637" y="88" text-anchor="middle" font-weight="600">版本库</text>
+  <text class="sub" x="637" y="106" text-anchor="middle">(Repository, .git/)</text>
+  <text class="sub" x="637" y="136" text-anchor="middle">永久保存全部 Commit、</text>
+  <text class="sub" x="637" y="155" text-anchor="middle">Blob 与分支引用</text>
+
+  <!-- Forward arrows -->
+  <path class="arrow-blue" d="M 211 108 L 286 108"/>
+  <text class="code-sm" x="252" y="98" text-anchor="middle">git add</text>
+
+  <path class="arrow-green" d="M 468 108 L 543 108"/>
+  <text class="code-sm" x="509" y="98" text-anchor="middle">git commit</text>
+
+  <!-- Backward arrow: switch / checkout / reset -->
+  <path class="arrow-red" d="M 637 185 L 637 225 L 123 225 L 123 192"/>
+  <text class="code-sm" x="380" y="216" text-anchor="middle">git switch / git checkout / git reset --hard（用历史快照恢复工作区）</text>
+  <text class="sub" x="380" y="248" text-anchor="middle">git status 随时对比这三个区域之间的差异</text>
+
+</svg>

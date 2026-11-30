@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 285" width="780" height="285">
+
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: system-ui, -apple-system, sans-serif; font-size: 15px; font-weight: 600; fill: #1f2937; }
+    .label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; fill: #1f2937; }
+    .sub { font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #4b5563; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #111827; }
+    .code-sm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #374151; }
+    .commit { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; rx: 8; }
+    .commit-dim { fill: #f3f4f6; stroke: #9ca3af; stroke-width: 1.6; stroke-dasharray: 5 3; rx: 8; }
+    .commit-hi { fill: #ecfdf5; stroke: #059669; stroke-width: 2; rx: 8; }
+    .blob { fill: #fefce8; stroke: #ca8a04; stroke-width: 1.6; rx: 14; }
+    .branch { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.6; rx: 6; }
+    .head { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.8; rx: 6; }
+    .box { fill: #f9fafb; stroke: #6b7280; stroke-width: 1.5; rx: 8; }
+    .box-blue { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 8; }
+    .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; rx: 8; }
+    .box-green { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.5; rx: 8; }
+    .arrow { stroke: #374151; stroke-width: 1.7; fill: none; marker-end: url(#arr); }
+    .arrow-blue { stroke: #2563eb; stroke-width: 1.7; fill: none; marker-end: url(#arr-blue); }
+    .arrow-red { stroke: #dc2626; stroke-width: 1.7; fill: none; marker-end: url(#arr-red); }
+    .arrow-green { stroke: #16a34a; stroke-width: 1.7; fill: none; marker-end: url(#arr-green); }
+    .arrow-dash { stroke: #6b7280; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="780" height="285" rx="10"/>
+
+  <text class="title" x="390" y="28" text-anchor="middle">Git 提交图（DAG）、分支指针与 HEAD</text>
+
+  <rect class="commit" x="40" y="110" width="90" height="44"/>
+  <text class="code" x="85" y="137" text-anchor="middle">C0</text>
+
+  <rect class="commit" x="175" y="110" width="90" height="44"/>
+  <text class="code" x="220" y="137" text-anchor="middle">C1</text>
+
+  <rect class="commit" x="310" y="110" width="90" height="44"/>
+  <text class="code" x="355" y="137" text-anchor="middle">C2</text>
+
+  <rect class="commit" x="310" y="198" width="90" height="44"/>
+  <text class="code" x="355" y="225" text-anchor="middle">C3</text>
+
+  <rect class="commit-hi" x="485" y="110" width="132" height="44"/>
+  <text class="code" x="551" y="129" text-anchor="middle" font-weight="600">C4 (Merge)</text>
+  <text class="sub" x="551" y="146" text-anchor="middle">2 个父提交</text>
+
+  <!-- Parent arrows -->
+  <path class="arrow" d="M 175 132 L 138 132"/>
+  <path class="arrow" d="M 310 132 L 273 132"/>
+  <path class="arrow" d="M 485 132 L 408 132"/>
+  <path class="arrow" d="M 310 220 Q 248 220 226 162"/>
+  <!-- C4 second parent points into top of C3 -->
+  <path class="arrow-green" d="M 505 154 Q 475 190 408 206"/>
+
+  <!-- main & HEAD -->
+  <rect class="branch" x="511" y="48" width="80" height="32"/>
+  <text class="code" x="551" y="69" text-anchor="middle">main</text>
+  <path class="arrow-green" d="M 551 80 L 551 104"/>
+
+  <rect class="head" x="650" y="48" width="80" height="32"/>
+  <text class="code" x="690" y="69" text-anchor="middle" font-weight="600">HEAD</text>
+  <path class="arrow-red" d="M 650 64 L 599 64"/>
+
+  <!-- feature/shield points cleanly to right side of C3 -->
+  <rect class="branch" x="485" y="206" width="142" height="32"/>
+  <text class="code" x="556" y="227" text-anchor="middle">feature/shield</text>
+  <path class="arrow-green" d="M 485 224 L 408 224"/>
+
+  <text class="sub" x="40" y="270">说明：箭头从新提交指向父提交；分支只是写着 40 位 Commit ID 的指针；HEAD 指向当前所在分支。</text>
+
+</svg>

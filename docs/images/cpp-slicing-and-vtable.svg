@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300">
+
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: system-ui, -apple-system, sans-serif; font-size: 15px; font-weight: 600; fill: #1f2937; }
+    .label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; fill: #1f2937; }
+    .sub { font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #4b5563; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #111827; }
+    .code-sm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #374151; }
+    .commit { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; rx: 8; }
+    .commit-dim { fill: #f3f4f6; stroke: #9ca3af; stroke-width: 1.6; stroke-dasharray: 5 3; rx: 8; }
+    .commit-hi { fill: #ecfdf5; stroke: #059669; stroke-width: 2; rx: 8; }
+    .blob { fill: #fefce8; stroke: #ca8a04; stroke-width: 1.6; rx: 14; }
+    .branch { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.6; rx: 6; }
+    .head { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.8; rx: 6; }
+    .box { fill: #f9fafb; stroke: #6b7280; stroke-width: 1.5; rx: 8; }
+    .box-blue { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 8; }
+    .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; rx: 8; }
+    .box-green { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.5; rx: 8; }
+    .arrow { stroke: #374151; stroke-width: 1.7; fill: none; marker-end: url(#arr); }
+    .arrow-blue { stroke: #2563eb; stroke-width: 1.7; fill: none; marker-end: url(#arr-blue); }
+    .arrow-red { stroke: #dc2626; stroke-width: 1.7; fill: none; marker-end: url(#arr-red); }
+    .arrow-green { stroke: #16a34a; stroke-width: 1.7; fill: none; marker-end: url(#arr-green); }
+    .arrow-dash { stroke: #6b7280; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="820" height="300" rx="10"/>
+
+  <text class="title" x="410" y="28" text-anchor="middle">对象切片 vs 虚函数表（vtable）动态派发</text>
+
+  <!-- Left: Object Slicing -->
+  <rect class="box" x="20" y="48" width="360" height="232"/>
+  <text class="label" x="200" y="72" text-anchor="middle" font-weight="600">按值拷贝：发生对象切片</text>
+  <text class="code-sm" x="200" y="92" text-anchor="middle">Bird b = myrtle;  // 丢失子类字段</text>
+
+  <rect class="box-blue" x="36" y="114" width="140" height="124"/>
+  <text class="code-sm" x="106" y="133" text-anchor="middle">Chicken myrtle</text>
+  <rect fill="#dbeafe" stroke="#3b82f6" x="46" y="144" width="120" height="36" rx="4"/>
+  <text class="code-sm" x="106" y="166" text-anchor="middle">name_: "Myrtle"</text>
+  <rect fill="#fee2e2" stroke="#dc2626" x="46" y="188" width="120" height="36" rx="4"/>
+  <text class="code-sm" x="106" y="210" text-anchor="middle">eggs_: 3</text>
+
+  <path class="arrow" d="M 176 162 L 220 162"/>
+
+  <rect class="box-amber" x="228" y="114" width="136" height="80"/>
+  <text class="code-sm" x="296" y="133" text-anchor="middle">Bird b</text>
+  <rect fill="#dbeafe" stroke="#3b82f6" x="238" y="144" width="116" height="36" rx="4"/>
+  <text class="code-sm" x="296" y="166" text-anchor="middle">name_: "Myrtle"</text>
+  <text class="sub" x="296" y="218" text-anchor="middle" fill="#dc2626">eggs_ 被切掉!</text>
+
+  <!-- Right: Pointer + vtable -->
+  <rect class="box" x="400" y="48" width="400" height="232"/>
+  <text class="label" x="600" y="72" text-anchor="middle" font-weight="600">基类指针/引用 + virtual：运行时查虚表</text>
+  <text class="code-sm" x="600" y="92" text-anchor="middle">Bird* ptr = &amp;myrtle;  ptr-&gt;talk();</text>
+
+  <rect class="box-green" x="416" y="114" width="144" height="140"/>
+  <text class="code-sm" x="488" y="133" text-anchor="middle">Chicken 对象</text>
+  <rect fill="#fef3c7" stroke="#d97706" x="426" y="144" width="124" height="28" rx="4"/>
+  <text class="code-sm" x="488" y="162" text-anchor="middle">vptr</text>
+  <rect fill="#dbeafe" stroke="#3b82f6" x="426" y="178" width="124" height="28" rx="4"/>
+  <text class="code-sm" x="488" y="196" text-anchor="middle">name_: "Myrtle"</text>
+  <rect fill="#dcfce7" stroke="#16a34a" x="426" y="212" width="124" height="28" rx="4"/>
+  <text class="code-sm" x="488" y="230" text-anchor="middle">eggs_: 3 (完整)</text>
+
+  <rect class="box-amber" x="602" y="128" width="182" height="90"/>
+  <text class="code-sm" x="693" y="148" text-anchor="middle" font-weight="600">Chicken 虚函数表</text>
+  <line x1="612" y1="157" x2="774" y2="157" stroke="#f59e0b"/>
+  <text class="code-sm" x="614" y="180">talk() -&gt; Chicken::talk</text>
+  <text class="code-sm" x="614" y="202">~dtor  -&gt; ~Chicken</text>
+
+  <path class="arrow-blue" d="M 550 158 L 594 158"/>
+  <text class="sub" x="693" y="246" text-anchor="middle">运行时顺着 vptr 查表调用</text>
+
+</svg>

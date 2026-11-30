@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320">
+
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: system-ui, -apple-system, sans-serif; font-size: 15px; font-weight: 600; fill: #1f2937; }
+    .label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; fill: #1f2937; }
+    .sub { font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #4b5563; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #111827; }
+    .code-sm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #374151; }
+    .commit { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; rx: 8; }
+    .commit-dim { fill: #f3f4f6; stroke: #9ca3af; stroke-width: 1.6; stroke-dasharray: 5 3; rx: 8; }
+    .commit-hi { fill: #ecfdf5; stroke: #059669; stroke-width: 2; rx: 8; }
+    .blob { fill: #fefce8; stroke: #ca8a04; stroke-width: 1.6; rx: 14; }
+    .branch { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.6; rx: 6; }
+    .head { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.8; rx: 6; }
+    .box { fill: #f9fafb; stroke: #6b7280; stroke-width: 1.5; rx: 8; }
+    .box-blue { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 8; }
+    .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; rx: 8; }
+    .box-green { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.5; rx: 8; }
+    .box-red { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.5; rx: 8; }
+    .arrow { stroke: #374151; stroke-width: 1.7; fill: none; marker-end: url(#arr); }
+    .arrow-blue { stroke: #2563eb; stroke-width: 1.7; fill: none; marker-end: url(#arr-blue); }
+    .arrow-red { stroke: #dc2626; stroke-width: 1.7; fill: none; marker-end: url(#arr-red); }
+    .arrow-green { stroke: #16a34a; stroke-width: 1.7; fill: none; marker-end: url(#arr-green); }
+    .arrow-dash { stroke: #6b7280; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="760" height="320" rx="10"/>
+
+  <text class="title" x="380" y="28" text-anchor="middle">非对称 DAG 分叉点：为什么不能只按“距 current 边数最短”来选</text>
+
+  <!-- Left: DAG -->
+  <!-- C0 (dominated!) -->
+  <rect class="commit-dim" x="170" y="48" width="110" height="40"/>
+  <text class="code" x="225" y="66" text-anchor="middle">C0 (老祖先)</text>
+  <text class="sub" x="225" y="82" text-anchor="middle" fill="#dc2626">被 C1 支配</text>
+
+  <!-- C1 (true split point!) -->
+  <rect class="commit-hi" x="255" y="112" width="128" height="40"/>
+  <text class="code" x="319" y="130" text-anchor="middle" font-weight="600">C1 (真正分叉点)</text>
+  <text class="sub" x="319" y="146" text-anchor="middle" fill="#059669">最新公共祖先</text>
+
+  <!-- C2 -->
+  <rect class="commit" x="190" y="176" width="84" height="36"/>
+  <text class="code" x="232" y="199" text-anchor="middle">C2</text>
+
+  <!-- C3 -->
+  <rect class="commit" x="190" y="232" width="84" height="36"/>
+  <text class="code" x="232" y="255" text-anchor="middle">C3</text>
+
+  <!-- C4 (current) -->
+  <rect class="box-blue" x="45" y="232" width="108" height="40"/>
+  <text class="code" x="99" y="250" text-anchor="middle" font-weight="600">C4 (current)</text>
+  <text class="sub" x="99" y="266" text-anchor="middle">2 个父提交</text>
+
+  <!-- C5 (given) -->
+  <rect class="box-amber" x="330" y="232" width="102" height="40"/>
+  <text class="code" x="381" y="250" text-anchor="middle" font-weight="600">C5 (given)</text>
+  <text class="sub" x="381" y="266" text-anchor="middle">父提交 = C1</text>
+
+  <!-- Edges (child -> parent) -->
+  <!-- C1 -> C0 -->
+  <path class="arrow" d="M 290 112 L 258 92"/>
+  <!-- C2 -> C1 -->
+  <path class="arrow" d="M 254 176 L 296 156"/>
+  <!-- C3 -> C2 -->
+  <path class="arrow" d="M 232 232 L 232 218"/>
+  <!-- C4 -> C3 -->
+  <path class="arrow-blue" d="M 153 252 L 184 252"/>
+  <!-- C4 -> C0 (shortcut 1 hop!) -->
+  <path class="arrow-red" d="M 99 232 Q 95 90 164 68"/>
+  <text class="sub" x="96" y="146" text-anchor="end" fill="#dc2626">仅 1 步!</text>
+  <!-- C5 -> C1 -->
+  <path class="arrow" d="M 381 232 L 348 158"/>
+
+  <!-- Right: Explanation box -->
+  <rect class="box" x="462" y="54" width="275" height="236"/>
+  <text class="label" x="480" y="82" font-weight="600">对比两种选法：</text>
+
+  <text class="sub" x="480" y="110">公共祖先集合 Common = { C0, C1 }</text>
+  <text class="sub" x="480" y="134">• 从 C4 到 C0：1 步（C4 → C0）</text>
+  <text class="sub" x="480" y="154">• 从 C4 到 C1：3 步（C4→C3→C2→C1）</text>
+
+  <line x1="478" y1="170" x2="720" y2="170" stroke="#d1d5db"/>
+
+  <text class="sub" x="480" y="194" fill="#dc2626">错误做法（只看最短步数）：</text>
+  <text class="sub" x="480" y="212">会挑出更老的 C0，漏掉 C1 已共享的改动。</text>
+
+  <text class="sub" x="480" y="242" fill="#059669">正确做法（先排除被支配的旧祖先）：</text>
+  <text class="sub" x="480" y="260">C1 可到达 C0，故剔除 C0，选出 C1。</text>
+
+</svg>

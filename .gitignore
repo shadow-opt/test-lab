@@ -1,0 +1,24 @@
+# Build artifacts
+build/
+cmake-build-*/
+out/
+*.o
+*.obj
+*.exe
+*.out
+*.pdb
+*.ilk
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Python / Test temp
+__pycache__/
+*.pyc
+.pytest_cache/
+.gitlet/
+*.tmp

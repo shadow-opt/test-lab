@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" width="760" height="250">
+
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: system-ui, -apple-system, sans-serif; font-size: 15px; font-weight: 600; fill: #1f2937; }
+    .label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; fill: #1f2937; }
+    .sub { font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #4b5563; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #111827; }
+    .code-sm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #374151; }
+    .commit { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; rx: 8; }
+    .commit-dim { fill: #f3f4f6; stroke: #9ca3af; stroke-width: 1.6; stroke-dasharray: 5 3; rx: 8; }
+    .commit-hi { fill: #ecfdf5; stroke: #059669; stroke-width: 2; rx: 8; }
+    .blob { fill: #fefce8; stroke: #ca8a04; stroke-width: 1.6; rx: 14; }
+    .branch { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.6; rx: 6; }
+    .head { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.8; rx: 6; }
+    .box { fill: #f9fafb; stroke: #6b7280; stroke-width: 1.5; rx: 8; }
+    .box-blue { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 8; }
+    .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 1.5; rx: 8; }
+    .box-green { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.5; rx: 8; }
+    .box-red { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.5; rx: 8; }
+    .arrow { stroke: #374151; stroke-width: 1.7; fill: none; marker-end: url(#arr); }
+    .arrow-blue { stroke: #2563eb; stroke-width: 1.7; fill: none; marker-end: url(#arr-blue); }
+    .arrow-red { stroke: #dc2626; stroke-width: 1.7; fill: none; marker-end: url(#arr-red); }
+    .arrow-green { stroke: #16a34a; stroke-width: 1.7; fill: none; marker-end: url(#arr-green); }
+    .arrow-dash { stroke: #6b7280; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; marker-end: url(#arr-gray); }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="760" height="250" rx="10"/>
+
+  <text class="title" x="380" y="28" text-anchor="middle">std::unique_ptr 独占所有权与 std::move 移交</text>
+
+  <!-- Before -->
+  <text class="sub" x="38" y="60" font-weight="600">移动前：局部变量 goblin 独占堆上的 Goblin 对象</text>
+  <rect class="box-blue" x="40" y="74" width="155" height="44"/>
+  <text class="code" x="117" y="101" text-anchor="middle">goblin (栈上)</text>
+
+  <rect class="box-green" x="280" y="74" width="210" height="44"/>
+  <text class="code" x="385" y="94" text-anchor="middle">Heap: Goblin("Grik")</text>
+  <text class="sub" x="385" y="110" text-anchor="middle">堆内存（有且仅有一个所有者）</text>
+
+  <path class="arrow-blue" d="M 195 96 L 272 96"/>
+  <text class="sub" x="234" y="88" text-anchor="middle">拥有</text>
+
+  <!-- After -->
+  <text class="sub" x="38" y="156" font-weight="600">执行 fighters.push_back(std::move(goblin)) 之后：</text>
+  <rect class="commit-dim" x="40" y="170" width="155" height="44"/>
+  <text class="code" x="117" y="190" text-anchor="middle">goblin</text>
+  <text class="code-sm" x="117" y="206" text-anchor="middle">== nullptr</text>
+
+  <rect class="box-green" x="280" y="170" width="210" height="44"/>
+  <text class="code" x="385" y="190" text-anchor="middle">Heap: Goblin("Grik")</text>
+  <text class="sub" x="385" y="206" text-anchor="middle">地址不变，没有发生对象拷贝</text>
+
+  <rect class="box-amber" x="555" y="170" width="165" height="44"/>
+  <text class="code" x="637" y="190" text-anchor="middle">fighters[0]</text>
+  <text class="sub" x="637" y="206" text-anchor="middle">离开作用域自动 delete</text>
+
+  <path class="arrow-green" d="M 555 192 L 498 192"/>
+  <text class="sub" x="527" y="184" text-anchor="middle">接管</text>
+
+</svg>
