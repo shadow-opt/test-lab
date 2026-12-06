@@ -81,17 +81,6 @@ def run_lab1() -> bool:
     return run_step([str(exe)], timeout=30)
 
 
-def run_lab2() -> bool:
-    if not configure_and_build(["capers"]):
-        return False
-    exe = find_executable("capers", ["lab2-persistence"])
-    if not exe:
-        print("[ERROR] Could not locate capers binary.")
-        return False
-    script = ROOT / "lab2-persistence" / "tests" / "test_capers.py"
-    return run_step([sys.executable, str(script), "--bin", str(exe)], timeout=TEST_TIMEOUT_SEC)
-
-
 def run_gitlet(stage: str) -> list[tuple[str, str, bool]]:
     if not configure_and_build(["gitlet"]):
         return [("Project: C++ Gitlet (Build)", "FAIL", True)]
@@ -117,7 +106,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run local self-tests for test-lab.")
     parser.add_argument(
         "--lab",
-        choices=["lab0", "lab1", "lab2", "gitlet", "all"],
+        choices=["lab0", "lab1", "gitlet", "all"],
         required=True,
         help="Which lab or project to test.",
     )
@@ -129,7 +118,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    selected = ["lab0", "lab1", "lab2", "gitlet"] if args.lab == "all" else [args.lab]
+    selected = ["lab0", "lab1", "gitlet"] if args.lab == "all" else [args.lab]
     summary_rows: list[tuple[str, str, bool]] = []
 
     for key in selected:
@@ -141,10 +130,6 @@ def main() -> int:
             print("\n================ Lab 1: C++ Core & OOP ================")
             ok = run_lab1()
             summary_rows.append(("Lab 1: C++ Core & OOP", "PASS" if ok else "FAIL", True))
-        elif key == "lab2":
-            print("\n================ Lab 2: Persistence (Capers) ================")
-            ok = run_lab2()
-            summary_rows.append(("Lab 2: Persistence (Capers)", "PASS" if ok else "FAIL", True))
         elif key == "gitlet":
             print("\n================ Project: C++ Gitlet ================")
             summary_rows.extend(run_gitlet(args.stage))

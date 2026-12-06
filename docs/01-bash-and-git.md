@@ -356,7 +356,7 @@ SHIELD=enabled
 
 1. 手动编辑 `config.txt`，留下你最终想要的内容，并把 `<<<<<<<`、`=======`、`>>>>>>>` 三行标记删干净。
 2. 运行 `git add config.txt`，告诉 Git 这个文件的冲突已经解决。
-3. 运行 `git commit`，生成一个同时拥有两个父提交的合并提交。
+3. 运行 `git commit --no-edit`（直接使用 Git 生成的默认合并说明，避免弹出终端编辑器），生成一个同时拥有两个父提交的合并提交。
 
 ### 误用 `git reset --hard` 与用 `git reflog` 救回提交
 

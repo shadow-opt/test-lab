@@ -1,7 +1,7 @@
 # Lab 0: Bash 命令与 Git 历史恢复
 
 - 预计耗时：1 到 2 小时
-- 前置阅读：[00. 开发环境配置](../docs/00-setup.md)、[01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md)
+- 前置阅读：[00. 配置你的开发环境](../docs/00-setup.md)、[01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md)
 - Windows 环境提示：本实验请在 `MSYS2 UCRT64` 终端中执行脚本与 Git 命令；编写 `collect.sh` 时请将编辑器换行符设置为 `LF`（若保存为 `CRLF`，Bash 执行时会报 `'\r': command not found` 等错误）。
 
 ---
@@ -95,7 +95,7 @@ git reflog
    MODE=production
    SHIELD=enabled
    ```
-3. 执行 `git add config.txt` 并完成合并提交（`git commit`），保证最终状态满足：
+3. 执行 `git add config.txt` 并完成合并提交（`git commit --no-edit`，使用 Git 默认的合并提交说明，无需打开编辑器），保证最终状态满足：
    - 当前检出分支为 `main`
    - `git status` 显示工作区干净
    - `feature/shield` 已真正合并为 `main` 的祖先（用 `git log --oneline --graph --all` 可以看到双父合并提交）

@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -15,8 +16,8 @@ public:
     std::size_t size() const { return entities_.size(); }
     std::size_t countAlive() const;
 
-    static std::string duel(Entity& a, Entity& b);
-    std::string battleRoyale();
+    static std::optional<std::string> duel(Entity& a, Entity& b);
+    std::optional<std::string> battleRoyale();
 
 private:
     std::vector<std::unique_ptr<Entity>> entities_;

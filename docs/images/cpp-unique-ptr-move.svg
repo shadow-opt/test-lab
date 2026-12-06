@@ -68,7 +68,7 @@
   <text class="sub" x="385" y="206" text-anchor="middle">地址不变，没有发生对象拷贝</text>
 
   <rect class="box-amber" x="555" y="170" width="165" height="44"/>
-  <text class="code" x="637" y="190" text-anchor="middle">fighters[0]</text>
+  <text class="code" x="637" y="190" text-anchor="middle">fighters[1]</text>
   <text class="sub" x="637" y="206" text-anchor="middle">离开作用域自动 delete</text>
 
   <path class="arrow-green" d="M 555 192 L 498 192"/>

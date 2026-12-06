@@ -21,10 +21,6 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/lab1-cpp-oop/CMakeLists.txt)
     add_subdirectory(lab1-cpp-oop)
 endif()
 
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/lab2-persistence/CMakeLists.txt)
-    add_subdirectory(lab2-persistence)
-endif()
-
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/proj-gitlet/CMakeLists.txt)
     add_subdirectory(proj-gitlet)
 endif()

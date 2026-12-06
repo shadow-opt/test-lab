@@ -22,19 +22,6 @@ TEST_CASE("Warrior armor reduces damage with minimum of 1") {
     CHECK_EQ(w.hp(), 100);
 }
 
-TEST_CASE("Mage castSpell consumes mana and deals spell damage") {
-    Mage m("Merlin", 60, 6, 15, 14);
-    Goblin g("Snarl", 50, 8);
-    CHECK(m.castSpell(g));
-    CHECK_EQ(m.mana(), 5);
-    CHECK_EQ(g.hp(), 30);  // 50 - (6 + 14)
-
-    // Not enough mana now
-    CHECK(!m.castSpell(g));
-    CHECK_EQ(m.mana(), 5);
-    CHECK_EQ(g.hp(), 30);
-}
-
 TEST_CASE("Goblin enrages below half HP") {
     Goblin g("Grik", 40, 10);
     CHECK_EQ(g.computeDamage(), 10);
@@ -57,21 +44,30 @@ TEST_CASE("Inventory add, use, count, and sorted listing") {
     CHECK(inv.useItem("Sword"));
     CHECK(!inv.useItem("Sword"));
     CHECK_EQ(inv.countOf("Sword"), 0);
+    CHECK(inv.useItem("Apple"));
+    CHECK_EQ(inv.countOf("Apple"), 4);
+    CHECK_EQ(inv.totalItems(), 4);
 
     auto items = inv.listItems();
     REQUIRE_EQ(items.size(), static_cast<std::size_t>(1));
     CHECK_EQ(items[0].first, std::string("Apple"));
-    CHECK_EQ(items[0].second, 5);
+    CHECK_EQ(items[0].second, 4);
 }
 
-TEST_CASE("Arena duel and battleRoyale with polymorphism") {
+TEST_CASE("Arena duel and battleRoyale with polymorphism and std::optional") {
+    Warrior tankA("WallA", 100, 0, 5);
+    Warrior tankB("WallB", 100, 0, 5);
+    auto drawRes = Arena::duel(tankA, tankB);
+    CHECK(!drawRes.has_value());
+
     Arena arena;
     arena.addEntity(std::make_unique<Warrior>("Arthur", 80, 15, 4));
     arena.addEntity(std::make_unique<Goblin>("Grik", 35, 8));
     arena.addEntity(std::make_unique<Goblin>("Brik", 30, 8));
     CHECK_EQ(arena.countAlive(), static_cast<std::size_t>(3));
 
-    std::string champ = arena.battleRoyale();
-    CHECK_EQ(champ, std::string("Arthur"));
+    auto champ = arena.battleRoyale();
+    REQUIRE(champ.has_value());
+    CHECK_EQ(*champ, std::string("Arthur"));
     CHECK_EQ(arena.countAlive(), static_cast<std::size_t>(1));
 }

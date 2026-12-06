@@ -12,18 +12,18 @@ std::size_t Arena::countAlive() const {
     return 0;
 }
 
-std::string Arena::duel(Entity& a, Entity& b) {
-    // TODO: Turn-based duel (max 100 rounds). Return winner's name or "Draw".
+std::optional<std::string> Arena::duel(Entity& a, Entity& b) {
+    // TODO: Turn-based duel (max 100 rounds). Return winner's name, or std::nullopt on a draw.
     (void)a;
     (void)b;
-    return "Draw";
+    return std::nullopt;
 }
 
-std::string Arena::battleRoyale() {
+std::optional<std::string> Arena::battleRoyale() {
     // TODO: Repeatedly duel the first two alive entities until <= 1 remains.
-    // If both fighters remain alive after a duel (a draw), stop immediately and return "None" to avoid an infinite loop.
-    // Otherwise return the last survivor's name, or "None" if no entity survives.
-    return "None";
+    // If a duel ends in a draw (duel returns std::nullopt), stop immediately and return std::nullopt.
+    // Otherwise return the last survivor's name, or std::nullopt if no entity survives.
+    return std::nullopt;
 }
 
 }  // namespace dungeon

@@ -7,9 +7,21 @@ import argparse
 import os
 import random
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
+
+
+def force_rmtree(path: Path) -> None:
+    def _on_err(func, p, _exc):
+        os.chmod(p, stat.S_IWRITE)
+        func(p)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_on_err)
+    else:
+        shutil.rmtree(path, onerror=_on_err)
 
 
 def generate_maze(maze_dir: Path, seed: int) -> list[str]:
@@ -146,7 +158,7 @@ def main() -> int:
         if not args.force:
             print(f"[INFO] Workspace already exists at {args.output_dir}. Use --force to reset.")
             return 0
-        shutil.rmtree(args.output_dir)
+        force_rmtree(args.output_dir)
 
     maze_dir = args.output_dir / "maze"
     git_dir = args.output_dir / "git_rescue"

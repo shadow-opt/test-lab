@@ -20,7 +20,7 @@ public:
 
     virtual int computeDamage() const = 0;
     virtual std::string role() const = 0;
-    virtual std::string describe() const;
+    std::string describe() const;
 
 protected:
     void setHp(int newHp);
@@ -43,22 +43,6 @@ public:
 
 private:
     int armor_;
-};
-
-class Mage : public Entity {
-public:
-    Mage(std::string name, int maxHp, int attack, int mana, int spellPower);
-
-    int mana() const { return mana_; }
-    int spellPower() const { return spellPower_; }
-    bool castSpell(Entity& target);
-
-    int computeDamage() const override;
-    std::string role() const override;
-
-private:
-    int mana_;
-    int spellPower_;
 };
 
 class Goblin : public Entity {

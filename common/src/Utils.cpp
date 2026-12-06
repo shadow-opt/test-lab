@@ -3,10 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <cstdlib>
 #include <fstream>
 #include <iomanip>
-#include <iostream>
 #include <sstream>
 #include <stdexcept>
 
@@ -149,14 +147,6 @@ std::string sha1(const std::string& data) {
     return hasher.finalHex();
 }
 
-std::string sha1(const std::vector<std::string>& chunks) {
-    Sha1Hasher hasher;
-    for (const auto& chunk : chunks) {
-        hasher.update(reinterpret_cast<const uint8_t*>(chunk.data()), chunk.size());
-    }
-    return hasher.finalHex();
-}
-
 std::string readContents(const std::filesystem::path& path) {
     std::error_code ec;
     if (!std::filesystem::is_regular_file(path, ec)) {
@@ -190,11 +180,12 @@ void writeContents(const std::filesystem::path& path, const std::string& content
 
 std::vector<std::string> plainFilenamesIn(const std::filesystem::path& dir) {
     std::vector<std::string> names;
-    if (!std::filesystem::exists(dir) || !std::filesystem::is_directory(dir)) {
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec)) {
         return names;
     }
-    for (const auto& entry : std::filesystem::directory_iterator(dir)) {
-        if (entry.is_regular_file()) {
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (entry.is_regular_file(ec)) {
             names.push_back(entry.path().filename().string());
         }
     }
@@ -202,9 +193,10 @@ std::vector<std::string> plainFilenamesIn(const std::filesystem::path& dir) {
     return names;
 }
 
-bool restrictedDelete(const std::filesystem::path& path) {
-    if (std::filesystem::exists(path) && std::filesystem::is_regular_file(path)) {
-        return std::filesystem::remove(path);
+bool removeRegularFile(const std::filesystem::path& path) {
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(path, ec)) {
+        return std::filesystem::remove(path, ec);
     }
     return false;
 }
@@ -236,11 +228,6 @@ std::string formatUtcTimestamp(std::time_t timestamp) {
 
 std::string currentUtcTimestamp() {
     return formatUtcTimestamp(std::time(nullptr));
-}
-
-[[noreturn]] void exitWithMessage(const std::string& message) {
-    std::cout << message << '\n';
-    std::exit(0);
 }
 
 }  // namespace utils

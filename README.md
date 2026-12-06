@@ -1,6 +1,6 @@
 # C++ 软件工程与 Gitlet 实验课程
 
-这是一套面向具备基础 C 语言语法的本科低年级学生设计的 C++17 软件工程实验课程，包含自包含的中文讲义、三个前置实验和一个 Gitlet 综合项目。
+这是一套面向具备基础 C 语言语法的本科低年级学生设计的 C++17 软件工程实验课程，包含自包含的中文讲义、两个前置实验（Lab 0、Lab 1）和一个 Gitlet 综合项目。
 
 ## 环境要求
 
@@ -19,8 +19,8 @@ Windows 用户通过 MSYS2（`MSYS2 UCRT64`）一条命令即可配齐以上全�
 | :--- | :--- | :--- | :--- |
 | 环境配置 | [00-setup.md](docs/00-setup.md) | — | 编译器、CMake、Git、Python 配置与验证 |
 | Lab 0 | [01-bash-and-git.md](docs/01-bash-and-git.md) | [lab0-bash-git/README.md](lab0-bash-git/README.md) | Bash 查找管道脚本、Git reflog 恢复与分支合并冲突 |
-| Lab 1 | [02-cpp-from-c-and-oop.md](docs/02-cpp-from-c-and-oop.md) | [lab1-cpp-oop/README.md](lab1-cpp-oop/README.md) | 从 C 过渡到 C++17、STL 容器、继承多态、RAII 与 `std::unique_ptr` |
-| Lab 2 | [03-cmake-filesystem-persistence.md](docs/03-cmake-filesystem-persistence.md) | [lab2-persistence/README.md](lab2-persistence/README.md) | 命令行参数、CMake、`std::filesystem`、纯文本序列化与 SHA-1 |
+| Lab 1 | [02-cpp-from-c-and-oop.md](docs/02-cpp-from-c-and-oop.md) | [lab1-cpp-oop/README.md](lab1-cpp-oop/README.md) | 从 C 过渡到 C++17、STL 容器、`std::optional`、轻量面向对象与 `std::unique_ptr` |
+| 持久化前置 | [03-cmake-filesystem-persistence.md](docs/03-cmake-filesystem-persistence.md) | — | 命令行参数与错误处理、CMake、`std::filesystem`、纯文本序列化与 SHA-1 |
 | Project | [04-gitlet-architecture.md](docs/04-gitlet-architecture.md) | [proj-gitlet/README.md](proj-gitlet/README.md) | C++ Gitlet 版本控制系统（Stage 0–2 必做，Stage 3 `merge` 选做，不含 `remote`） |
 
 ## 构建与自测
@@ -30,7 +30,6 @@ Windows 用户通过 MSYS2（`MSYS2 UCRT64`）一条命令即可配齐以上全�
 ```bash
 python3 scripts/run_tests.py --lab lab0
 python3 scripts/run_tests.py --lab lab1
-python3 scripts/run_tests.py --lab lab2
 ```
 
 Gitlet 支持按阶段分步自测，也支持一次性检查必做部分与选做 Bonus：

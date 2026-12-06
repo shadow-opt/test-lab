@@ -45,24 +45,6 @@ std::string Warrior::role() const {
     return "Warrior";
 }
 
-Mage::Mage(std::string name, int maxHp, int attack, int mana, int spellPower)
-    : Entity(std::move(name), maxHp, attack), mana_(mana), spellPower_(spellPower) {}
-
-bool Mage::castSpell(Entity& target) {
-    // TODO: If mana_ >= 10, spend 10 mana, deal (attack() + spellPower_) damage to target, return true.
-    (void)target;
-    return false;
-}
-
-int Mage::computeDamage() const {
-    // TODO: Return base attack.
-    return 0;
-}
-
-std::string Mage::role() const {
-    return "Mage";
-}
-
 Goblin::Goblin(std::string name, int maxHp, int attack)
     : Entity(std::move(name), maxHp, attack) {}
 

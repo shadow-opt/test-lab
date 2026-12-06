@@ -14,8 +14,6 @@ public:
     static void add(const std::string& filename);
     static void commit(const std::string& message);
     static void rm(const std::string& filename);
-    static void globalLog();
-    static void find(const std::string& message);
     static void status();
 
     // Stage 2
@@ -23,7 +21,6 @@ public:
     static void checkoutCommitFile(const std::string& commitId, const std::string& filename);
     static void checkoutBranch(const std::string& branchName);
     static void branch(const std::string& branchName);
-    static void rmBranch(const std::string& branchName);
     static void reset(const std::string& commitId);
 
     // Stage 3 (Bonus)

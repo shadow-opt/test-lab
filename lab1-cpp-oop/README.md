@@ -1,8 +1,8 @@
-# Lab 1: C++17 核心与面向对象（Mini Text Dungeon）
+# Lab 1: C++17 核心与轻量面向对象（Mini Text Dungeon）
 
 - 预计耗时：1 到 2 天
-- 前置阅读：[02. 从 C 到现代 C++17 与面向对象](../docs/02-cpp-from-c-and-oop.md)
-- 核心练习内容：类封装、构造函数初始化列表、STL 容器、`const` 正确性、虚函数多态、`std::unique_ptr` 与 `std::move`（请不要使用裸 `new` 和 `delete`）。
+- 前置阅读：[02. 从 C 到现代 C++17 与轻量面向对象](../docs/02-cpp-from-c-and-oop.md)
+- 核心练习内容：类封装、构造函数初始化列表、STL 容器、`const` 正确性、`std::optional`、虚函数多态、`std::unique_ptr` 与 `std::move`（请不要使用裸 `new` 和 `delete`）。
 
 ---
 
@@ -11,14 +11,14 @@
 `lab1-cpp-oop/` 目录结构如下：
 - `include/`：类声明头文件（`Inventory.hpp`、`Entity.hpp`、`Arena.hpp`），已提供完整接口，无需修改。
 - `src/Inventory.cpp`：背包类实现（`std::map`、`std::vector`）。
-- `src/Entity.cpp`：基类 `Entity` 与三个派生类 `Warrior`、`Mage`、`Goblin` 的实现。
+- `src/Entity.cpp`：基类 `Entity` 与两个派生类 `Warrior`、`Goblin` 的实现。
 - `src/Arena.cpp`：竞技场实现，用 `std::vector<std::unique_ptr<Entity>>` 管理角色所有权并调度决斗。
 - `src/main.cpp`：演示程序 `dungeon_demo` 的入口，可直接用来直观查看大乱斗效果。
 
 为了降低上手难度，建议按从简单到复杂的顺序补全 `src/` 中的 `TODO`：
 1. 先实现 `src/Inventory.cpp`（只需用到 `std::map` 和 `std::vector`）。
 2. 再实现 `src/Entity.cpp`（练习基类/派生类、成员初始化列表与虚函数重写）。
-3. 最后实现 `src/Arena.cpp`（练习 `std::unique_ptr` 所有权转移与多态调用）。
+3. 最后实现 `src/Arena.cpp`（练习 `std::unique_ptr` 所有权转移、多态调用与 `std::optional` 返回值）。
 
 ---
 
@@ -46,9 +46,6 @@
 - `Warrior`：
   - `role()` 返回 `"Warrior"`；`computeDamage()` 返回基础攻击力 `attack()`。
   - 重写 `takeDamage(int dmg)`：若 `dmg <= 0` 不扣血；否则受护甲 `armor_` 减免，实际扣血为 `std::max(1, dmg - armor_)`（任何正伤害至少扣除 1 点生命值）。复用基类扣血逻辑时请显式写成 `Entity::takeDamage(...)`；如果直接写 `takeDamage(...)`，会再次调用 `Warrior::takeDamage` 导致无限递归。
-- `Mage`：
-  - `role()` 返回 `"Mage"`；`computeDamage()` 返回 `attack()`。
-  - `castSpell(Entity& target)`：若 `mana_ >= 10`，消耗 10 点法力，对 `target` 调用 `takeDamage(attack() + spellPower_)` 并返回 `true`；否则不消耗法力也不造成伤害，返回 `false`。
 - `Goblin`：
   - `role()` 返回 `"Goblin"`。
   - `computeDamage()`：当生命值严格小于最大生命值的一半（即 `hp() * 2 < maxHp()`）时进入狂暴，返回 `attack() * 2`；否则返回 `attack()`。
@@ -58,13 +55,13 @@
 使用 `std::vector<std::unique_ptr<Entity>>` 管理参战者：
 - `addEntity(std::unique_ptr<Entity> entity)`：若 `entity` 非空，使用 `std::move` 移入 `entities_`；若为 `nullptr` 则忽略。
 - `countAlive() const`：统计当前存活的参战者数量。
-- `Arena::duel(Entity& a, Entity& b)`：回合制单挑（最多进行 100 回合）：
-  - 若开战前一方已阵亡而另一方存活，直接返回存活者的 `name()`；若双方均已阵亡，返回 `"Draw"`。
+- `Arena::duel(Entity& a, Entity& b)`：回合制单挑（最多进行 100 回合），返回 `std::optional<std::string>`：
+  - 若开战前一方已阵亡而另一方存活，直接返回存活者的 `name()`；若双方均已阵亡，返回 `std::nullopt`。
   - 每回合：`a` 先对 `b` 造成 `a.computeDamage()` 点伤害；若 `b` 仍存活，则 `b` 反击对 `a` 造成 `b.computeDamage()` 点伤害。
-  - 任一方阵亡时立刻结束并返回胜者的 `name()`；若 100 回合结束后双方依然存活，返回 `"Draw"`。
-- `battleRoyale()`：反复按 `entities_` 中的存放顺序选取前两位存活者调用 `duel`，直到场上存活人数不超过 1 人。
-  - 如果一场决斗后双方依然存活（100 回合僵持平局），为避免反复选取同一对参战者导致死循环，应立即终止大乱斗并返回 `"None"`。注意请检查两位参战者的 `isAlive()` 状态（`a.isAlive() && b.isAlive()`），不要只比较 `duel` 返回字符串是否为 `"Draw"`，否则当某位参战者的名字恰好叫 `"Draw"` 且获胜时会误判。
-  - 正常结束时，若恰有 1 位存活者，返回其 `name()`；若没有存活者，返回 `"None"`。
+  - 任一方阵亡时立刻结束并返回胜者的 `name()`；若 100 回合结束后双方依然存活（平局），返回 `std::nullopt`。
+- `battleRoyale()`：反复按 `entities_` 中的存放顺序选取前两位存活者调用 `duel`，直到场上存活人数不超过 1 人，返回 `std::optional<std::string>`：
+  - 如果一场决斗返回 `std::nullopt`（平局僵持），为避免反复选取同一对参战者导致死循环，应立即终止大乱斗并返回 `std::nullopt`。
+  - 正常结束时，若恰有 1 位存活者，返回其 `name()`；若没有存活者，返回 `std::nullopt`。
 
 ---
 
