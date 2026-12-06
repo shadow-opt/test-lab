@@ -43,25 +43,9 @@ pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x
 
 如果你电脑上原本就装了 Visual Studio，也可以直接用微软的 MSVC 编译器，不必再装 MSYS2：在 Visual Studio Installer 里勾选“使用 C++ 的桌面开发”即可获得 `cl` 和 CMake。不过要注意，用 MSVC 编译 C++ 时需要打开“Developer PowerShell for VS”或“x64 Native Tools Command Prompt”，而做 Lab 0 的 Bash 脚本时仍需切回 Git Bash。
 
-第三步，安装 Python 3.10+：前往 https://www.python.org/downloads/ 下载安装包。点“Install Now”之前，务必勾选窗口最底部的 `Add python.exe to PATH`。
+第三步，安装 Python：前往 https://www.python.org/downloads/ 下载安装包。点“Install Now”之前，务必勾选窗口最底部的 `Add python.exe to PATH`。
 
 全部装完后，把之前开着的终端窗口全关掉，新开一个 Git Bash 窗口，刚改好的 `PATH` 环境变量才会生效。
-
-### macOS
-
-打开系统自带的“终端（Terminal）”应用，先安装苹果命令行开发者工具（里面包含 `clang++` 和 `git`）：
-
-```bash
-xcode-select --install
-```
-
-等弹出窗口安装完成后，用 Homebrew 安装 CMake、新版 Git 和 Python（如果尚未安装 Homebrew，可按 https://brew.sh/ 首页的一行命令安装）：
-
-```bash
-brew install cmake git python@3.12
-```
-
-macOS 系统自带的 Git 有时版本偏旧，装完后关闭并重开终端，确认 `git --version` 显示的是 2.28 及以上。
 
 ### Linux（Ubuntu / Debian）
 
@@ -92,7 +76,7 @@ $ python3 --version
 Python 3.12.3
 ```
 
-macOS 上检查编译器用 `clang++ --version`，MSVC 环境检查 `cl`；Windows 下如果系统把 Python 命名为 `python` 而不是 `python3`，后面命令里把 `python3` 换成 `python` 即可。如果其中某条提示 `command not found`，不要继续往下走，先看第 5 节把 `PATH` 排查好。
+如果使用 MSVC 环境，检查编译器命令为 `cl`；Windows 下如果系统把 Python 命名为 `python` 而不是 `python3`，后面命令里把 `python3` 换成 `python` 即可。如果其中某条提示 `command not found`，不要继续往下走，先看第 5 节把 `PATH` 排查好。
 
 ---
 

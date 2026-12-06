@@ -130,7 +130,7 @@ $ /path/to/test-lab/build/example
 
 它打印出来的是 `/tmp/sandbox`。所以无论是 `capers` 的 `.capers/` 还是 `gitlet` 的 `.gitlet/`，都应该基于 `std::filesystem::current_path()` 来拼接相对路径，而不是把你本机的绝对路径（比如 `C:\Users\Alice\...`）写死在代码里——就像真实的 `git` 一样，你在哪个目录敲 `git init`，`.git/` 就建在那个目录里。
 
-C++17 提供了跨平台的 `<filesystem>` 标准库（通常简写为 `namespace fs = std::filesystem;`）。不要用字符串手拼 `"/"`，直接用 `fs::path` 重载的 `/` 运算符来拼接路径，它会自动适配 Linux/macOS 的 `/` 和 Windows 的 `\`：
+C++17 提供了跨平台的 `<filesystem>` 标准库（通常简写为 `namespace fs = std::filesystem;`）。不要用字符串手拼 `"/"`，直接用 `fs::path` 重载的 `/` 运算符来拼接路径，它会自动适配 Linux 的 `/` 和 Windows 的 `\`：
 
 ```cpp
 namespace fs = std::filesystem;
