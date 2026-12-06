@@ -12,7 +12,7 @@
 
 现在的电脑有漂亮的图形界面，点点鼠标能搞定 80% 的日常操作。但图形界面有一个根本限制：界面上没画出来的按钮你就点不到。想要把电脑上成百上千个小工具按自己的想法组合起来，就得回到文字界面——也就是 Shell。
 
-你在屏幕上打开的黑色窗口叫终端（Terminal），真正负责读懂你敲进去的命令并运行程序的，是跑在终端里的 Shell。类 Unix 系统上有不少 Shell，本课程使用最常见的一种：Bourne Again SHell，简称 `bash`。
+你在屏幕上打开的黑色窗口叫终端（Terminal），真正负责读懂你敲进去的命令并运行程序的，是跑在终端里的 Shell。类 Unix 系统上有不少 Shell，本课程使用最常见朴素的一种：Bourne Again SHell，简称 `bash`。
 
 ## 运行命令与 `$PATH`
 
@@ -55,7 +55,7 @@ hello
 
 ## 在目录间穿梭
 
-Linux 用 `/` 分隔路径（文件系统根目录是 `/`），Windows 原生用 `\`（不过在 Git Bash 里同样可以直接用 `/`）。以 `/` 开头的路径是绝对路径，其余都是相对于当前工作目录（Current Working Directory，简称 CWD）的相对路径。在路径里，`.` 代表当前目录，`..` 代表上一级父目录。
+Linux 用 `/` 分隔路径（文件系统根目录是 `/`），Windows 原生用 `\`（不过在 `MSYS2 UCRT64` 终端里同样直接用 `/`，盘符写成小写路径，比如 `D:\code` 写作 `/d/code`）。以 `/` 开头的路径是绝对路径，其余都是相对于当前工作目录（Current Working Directory，简称 CWD）的相对路径。在路径里，`.` 代表当前目录，`..` 代表上一级父目录。
 
 用 `pwd` 可以查看当前在哪，用 `cd` 切换目录，用 `ls` 看目录里有什么：
 
@@ -121,9 +121,9 @@ drwxr-xr-x  14 root root 4096 Nov 10 08:00 usr
 drwxr-xr-x  13 root root 4096 Nov 10 08:00 var
 ```
 
-## 查找文件与处理文本
+## 查找文件与筛选排序
 
-在写程序或排查日志时，最常见的组合需求是：先按文件名找出一批文件，再在这些文件的内容里筛选并提取出想要的字段。
+在写程序或排查日志时，最常用的操作就是：先按文件名找出一批文件，再从这些文件的内容里筛出想要的行并整理去重。
 
 按条件递归查找文件用 `find`：
 
@@ -133,91 +133,55 @@ workspace/maze/sector_a/app.log
 workspace/maze/sector b/server log.log
 ```
 
-这里 `-type f` 只保留普通文件（跳过目录），`-name "*.log"` 里的引号不能省——如果不加引号，Shell 会在启动 `find` 之前就试图把 `*.log` 展开成当前目录里已有的文件名。
+这里 `-type f` 表示只保留普通文件（跳过目录），`-name "*.log"` 里的引号不能省——如果不加引号，Shell 会在启动 `find` 之前就试图把 `*.log` 展开成当前目录里已有的文件名。
 
-现在我们想从这些 `.log` 文件的内容中找出包含 `SECRET_TOKEN:` 的行。按模式筛选文本的工具是 `grep`。你可能会顺手试着把它们用管道接起来：
+现在我们想从这些 `.log` 文件的内容中找出包含 `SECRET_TOKEN:` 的行。按关键词筛选文本的工具是 `grep`。你可能会顺手试着把它们用管道接起来：
 
 ```console
 student:~$ find workspace/maze -type f -name "*.log" | grep "SECRET_TOKEN:"
 ```
 
-敲完回车，屏幕上什么也没有！为什么？因为 `|` 把 `find` 的标准输出（也就是那两行**文件名路径字符串**）喂给了 `grep`。`grep` 只在 `"workspace/maze/sector_a/app.log"` 这两行路径文字里找 `SECRET_TOKEN:`，压根没有打开这两个文件读里面的内容！
+敲完回车，屏幕上什么也没有！为什么？因为 `|` 把 `find` 的标准输出（也就是那两行文件路径文字）喂给了 `grep`。`grep` 只在 `"workspace/maze/sector_a/app.log"` 这两行路径文字里找 `SECRET_TOKEN:`，压根没有打开这两个文件读里面的内容！
 
-要让 `grep` 真正打开文件搜索内容，必须把这些文件路径作为**命令行参数**传给 `grep`（相当于你手工敲 `grep -h "SECRET_TOKEN:" "文件1" "文件2"`）。
-
-Unix 里有一个专门把标准输入转换成命令行参数的工具，叫 `xargs`。它从标准输入读入文字，按空白切分成一个个词，然后把这些词拼在后面命令的末尾运行。但如果你直接用 `xargs` 处理刚才那两个路径，立刻会踩到一个经典坑：
+要让 `grep` 真正打开找到的每一个文件去搜索内容，直接用 `find` 自带的 `-exec 命令 {} +`：
 
 ```console
-student:~$ find workspace/maze -type f -name "*.log" | xargs grep -h "SECRET_TOKEN:"
-grep: workspace/maze/sector: No such file or directory
-grep: b/server: No such file or directory
-grep: log.log: No such file or directory
+student:~$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} +
+SECRET_TOKEN:phoenix-42
+SECRET_TOKEN:alpha-01
+SECRET_TOKEN:phoenix-42
 ```
 
-因为 `xargs` 默认按空格切词，包含空格的路径 `workspace/maze/sector b/server log.log` 被劈成了三个根本不存在的文件名。
+这里 `{}` 是占位符，末尾的 `+` 表示 `find` 会把找到的所有文件路径安全地拼在命令末尾一次性传给 `grep`。它的好处很明显：哪怕目录或文件名里带有空格（比如上面的 `sector b/server log.log`），`find` 也会把完整路径作为一个整体参数传过去，不会按空格拆碎；而且当目录里一个 `.log` 都没有时，它干脆不启动 `grep`。`grep` 的 `-h` 选项表示只打印匹配到的行，不要在行首附上文件名。
 
-要安全处理含空格的路径，有两种标准做法：
-
-- 最省心的是直接用 `find` 自带的 `-exec 命令 {} +`。`{}` 是占位符，末尾的 `+` 表示 `find` 会把找到的每个完整路径原封不动打包成参数传给 `grep`（不会按空格拆断，而且当目录里一个 `.log` 都没有时干脆不调用 `grep`）：
-  ```console
-  student:~$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} +
-  [2026-03-10 09:10:00] INFO SECRET_TOKEN: phoenix-42   
-  [2026-03-10 09:12:00] WARN SECRET_TOKEN: alpha-01
-  [2026-03-10 09:15:00] INFO SECRET_TOKEN: phoenix-42
-  ```
-- 另一种常见写法是 `find ... -print0 | xargs -0 grep -h "SECRET_TOKEN:"`，让 `find` 用空字节 `\0` 代替换行/空格分隔路径，再让 `xargs -0` 按 `\0` 切分（不过在找不到任何文件时，部分系统上的 `xargs -0` 仍会无参数启动一次 `grep`，不如 `-exec ... {} +` 干净）。
-
-上面命令里 `grep` 的 `-h` 选项表示只打印匹配到的行，不要在行首附上文件名。
-
-接下来，我们想把每行里前面的日期和 `SECRET_TOKEN:` 去掉、清理掉多余空白，最后去重排序。顺着管道一步步看输入变成了什么：
-
-1. 去掉可能来自 Windows 文件的回车符 `\r`：`tr -d '\r'`。`tr` 是按字符翻译或删除的工具，`-d` 表示删除指定字符。
-2. 用流编辑器 `sed` 逐行做查找替换（格式 `s/匹配模式/替换成/`）：
-   - 第一条规则 `-e 's/.*SECRET_TOKEN:[[:space:]]*//'`：`.` 匹配任意字符，`.*` 匹配从行首到 `SECRET_TOKEN:` 之前的全部内容，`[[:space:]]*` 匹配紧跟其后的任意个空格或 Tab，全部替换为空（即删掉）。于是 `[2026-03-10 09:10:00] INFO SECRET_TOKEN: phoenix-42   ` 变成了 `phoenix-42   `。
-   - 第二条规则 `-e 's/[[:space:]]*$//'`：`$` 表示行尾，这一条把行尾残留的空格删干净，得到 `phoenix-42`。
-3. 去掉可能残留的空行：`grep -v '^$'`。在正则里 `^` 是行首、`$` 是行尾，`^$` 匹配空行；`-v` 表示反向匹配，也就是把空行扔掉、只保留非空行。
-4. 排序并去重：`LC_ALL=C sort -u`。`sort` 负责按行排序，`-u`（unique）顺便合并重复行。为什么前面加一个 `LC_ALL=C`？假设提取出了 `Alpha`、`alpha`、`a-1`、`a_1`，不同操作系统的默认文字排序习惯并不一样（有些系统默认忽略大小写或标点，把 `Alpha` 和 `alpha` 混在一起排）。在单条命令前临时设置环境变量 `LC_ALL=C`，就是告诉 `sort` 按最原始的 ASCII 码表逐字节排序，确保每台机器排出的结果完全一致。
-
-把它们连成一条完整的管道运行一遍：
+如果把上面的输出结果再用管道交给 `sort -u`（`-u` 表示去重，来自 unique），就能把重复的线索行合并，并按字母顺序排好：
 
 ```console
-student:~$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + \
->   | tr -d '\r' \
->   | sed -e 's/.*SECRET_TOKEN:[[:space:]]*//' -e 's/[[:space:]]*$//' \
->   | grep -v '^$' \
->   | LC_ALL=C sort -u
-alpha-01
-phoenix-42
+student:~$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + | sort -u
+SECRET_TOKEN:alpha-01
+SECRET_TOKEN:phoenix-42
 ```
 
 ## 编写 Bash 脚本
 
-如果一套管道命令需要反复执行，或者需要接收参数和条件判断，就把它写进一个 `.sh` 脚本文件里。
+如果一条命令需要反复执行，或者需要接收外部参数，就把它写进一个 `.sh` 脚本文件里。
 
-Bash 是一门脚本语言，但它的语法和 C 有几处明显不同，刚上手时最容易踩的坑有三个：
+写 Bash 脚本时，有四点最容易出错的地方提前记住：
 
-1. 变量赋值等号两边不能有空格。写 `foo=bar` 是赋值，写 `foo = bar` 时 Shell 会以为你要运行一个叫 `foo` 的程序，并传给它 `=` 和 `bar` 两个参数。
-2. 单引号和双引号不一样。单引号 `'...'` 原样保留里面的字符，不会展开变量；双引号 `"..."` 会展开 `$foo`，同时保护里面的空格不被拆分：
+1. 变量赋值等号两边不能有空格。写 `foo=bar` 是赋值；如果写成 `foo = bar`，Shell 会以为你要运行一个叫 `foo` 的程序，并传给它 `=` 和 `bar` 两个参数。
+2. 单引号和双引号不一样。单引号 `'...'` 原样保留里面的字符，不会展开变量；双引号 `"..."` 会展开 `$foo`，同时保护路径里的空格不被拆开：
    ```bash
    foo=bar
    echo "$foo"   # 输出 bar
    echo '$foo'   # 输出 $foo
    ```
-3. 特殊变量和退出码。脚本里 `$0` 是脚本名，`$1`、`$2` 是第一、第二个位置参数，`$#` 是参数个数，`$?` 是上一条命令的退出码（Exit Status）。在 Unix 约定里，`0` 表示成功，非 `0` 表示出错或未匹配（例如 `grep` 没找到任何匹配行时会返回 `1`）。
+3. 位置参数。脚本里 `$0` 是脚本名，`$1`、`$2` 分别是传入的第一、第二个参数，`$#` 是参数个数。
+4. 退出码（Exit Status）。每个命令结束时都会返回一个整数给 Shell，放在特殊变量 `$?` 里：`0` 表示成功，非 `0` 表示失败或未匹配（比如 `grep` 一行都没找到时会返回 `1`）。在条件判断里可以直接写 `[ "$#" -ne 2 ]`（`-ne` 是 not equal，不等于）检查参数个数，再通过 `exit 1` 让脚本带着错误码提前退出。
 
-退出码可以直接和短路运算符 `&&`、`||` 配合使用：`cmd1 && cmd2` 仅在 `cmd1` 返回 `0` 时执行 `cmd2`；`cmd1 || cmd2` 仅在 `cmd1` 返回非 `0` 时执行 `cmd2`：
-
-```console
-student:~$ false || echo "previous command failed"
-previous command failed
-student:~$ true || echo "will not run"
-```
-
-来看一个完整的脚本开头模板：
+把前面的命令装进脚本，一个简洁清晰的 `collect.sh` 骨架只需要几行：
 
 ```bash
 #!/usr/bin/env bash
-set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
     echo "Usage: $0 <target_dir> <output_file>" >&2
@@ -226,23 +190,14 @@ fi
 
 TARGET_DIR="$1"
 OUTPUT_FILE="$2"
+
+find "$TARGET_DIR" -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + 2>/dev/null \
+    | sort -u > "$OUTPUT_FILE"
 ```
 
-逐行看懂里面的每个符号：
+解释一下里面出现的几个符号：第一行 `#!/usr/bin/env bash` 叫 Shebang，告诉操作系统用 `PATH` 里找到的 `bash` 来运行这份文件；`>&2` 把错误用法提示送到编号 2 的标准错误流 `stderr`；最后两行之间用反斜杠 `\` 把一条长管道折成两行方便阅读（如果目录里一个 `.log` 都没有，`find ... | sort -u > "$OUTPUT_FILE"` 会正常生成一个空文件并以最后一段 `sort` 的退出码 `0` 结束）。
 
-- `#!/usr/bin/env bash` 叫 Shebang，它告诉操作系统用 `PATH` 里找到的 `bash` 来运行这个脚本。给文件加上可执行权限（`chmod +x collect.sh`）后，就能直接用 `./collect.sh` 启动它。
-- `set -euo pipefail` 是写可靠脚本的保护开关：`-e` 表示任一命令失败就立即停止脚本；`-u` 表示引用未定义变量时直接报错；`-o pipefail` 表示管道里只要有任何一段失败，整条管道都算失败。
-- `[ "$#" -ne 2 ]` 中的 `-ne` 是 not equal（不等于），检查传入的参数个数是不是 2；`>&2` 把这句错误用法提示送到编号 2 的标准错误流 `stderr`。
-
-开了 `pipefail` 之后，有一个细节要留意：前面说过，`grep` 在一行都没匹配到时会返回退出码 `1`。如果你的脚本扫描一个空目录或没有 `SECRET_TOKEN:` 的日志，直接跑 `grep` 会被 `pipefail` 当成出错而异常退出。想要让“没有匹配结果”正常生成一个空文件并以 `0` 退出，只需要用大括号 `{ ... || true; }` 把可能无匹配的命令编成一组、接住它的退出码即可（`true` 命令什么也不做，永远返回 `0`）：
-
-```bash
-{ find "$TARGET_DIR" -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + 2>/dev/null || true; } \
-    | tr -d '\r' \
-    | sed -e 's/.*SECRET_TOKEN:[[:space:]]*//' -e 's/[[:space:]]*$//' \
-    | { grep -v '^$' || true; } \
-    | LC_ALL=C sort -u > "$OUTPUT_FILE"
-```
+写好脚本后，用 `chmod +x collect.sh` 给它加上可执行权限，就可以直接运行 `./collect.sh workspace/maze tokens.txt` 了。
 
 ---
 

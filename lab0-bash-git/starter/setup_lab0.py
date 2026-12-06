@@ -31,7 +31,7 @@ def generate_maze(maze_dir: Path, seed: int) -> list[str]:
 
     real_tokens: set[str] = set()
     while len(real_tokens) < 8:
-        tok = f"{rng.choice(adjectives)}-{rng.choice(nouns)}-{rng.randint(10, 99)}"
+        tok = f"SECRET_TOKEN:{rng.choice(adjectives)}-{rng.choice(nouns)}-{rng.randint(10, 99)}"
         real_tokens.add(tok)
     token_list = sorted(real_tokens)
 
@@ -52,27 +52,26 @@ def generate_maze(maze_dir: Path, seed: int) -> list[str]:
 
     for idx, log_file in enumerate(log_files):
         lines = [rng.choice(noise_lines) for _ in range(3)]
-        # Put 2 tokens per file (wrapping around to create duplicates)
+        # Put 3 token lines per file (wrapping around to create duplicates)
         t1 = token_list[idx % len(token_list)]
         t2 = token_list[(idx + 3) % len(token_list)]
         t3 = token_list[(idx + 5) % len(token_list)]
-        lines.append(f"[2026-03-10 09:1{idx}:00] INFO SECRET_TOKEN: {t1}  ")
+        lines.append(t1)
         lines.append(rng.choice(noise_lines))
-        crlf_suffix = "\r" if idx in (0, 2) else ""
-        lines.append(f"[2026-03-10 09:2{idx}:00] AUDIT SECRET_TOKEN: {t2}{crlf_suffix}")
-        lines.append(f"[2026-03-10 09:3{idx}:00] AUDIT SECRET_TOKEN: {t3}")
+        lines.append(t2)
+        lines.append(t3)
         rng.shuffle(lines)
         log_file.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
     # Add decoy non-.log files containing fake SECRET_TOKEN lines
     (subdirs[0] / "decoy.txt").write_text(
-        "INFO SECRET_TOKEN: fake-decoy-999\n", encoding="utf-8", newline="\n"
+        "SECRET_TOKEN:fake-decoy-999\n", encoding="utf-8", newline="\n"
     )
     (subdirs[2] / "notes.tmp").write_text(
-        "DEBUG SECRET_TOKEN: ignore-me-000\n", encoding="utf-8", newline="\n"
+        "SECRET_TOKEN:ignore-me-000\n", encoding="utf-8", newline="\n"
     )
     (subdirs[3] / "readme.md").write_text(
-        "# Vault\nSECRET_TOKEN: not-a-log-file\n", encoding="utf-8", newline="\n"
+        "# Vault\nSECRET_TOKEN:not-a-log-file\n", encoding="utf-8", newline="\n"
     )
 
     return token_list

@@ -82,9 +82,7 @@ python3 scripts/run_tests.py --lab lab1
 ./build/lab1-cpp-oop/lab1_public_tests "Inventory"
 ```
 
-在 Windows MSVC 环境下，可执行文件位于 `build\lab1-cpp-oop\Debug\lab1_public_tests.exe`（或 `Release` 目录）。
-
-也可以运行附带的演示程序查看运行效果（Windows MSVC 下对应 `build\lab1-cpp-oop\Debug\dungeon_demo.exe`）：
+也可以运行附带的演示程序查看运行效果：
 
 ```bash
 cmake --build build --target dungeon_demo

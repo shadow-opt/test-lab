@@ -2,7 +2,7 @@
 
 在动手做 Lab 0 之前，我们需要先把电脑上的基础工具配好。这套实验不依赖任何外部 C++ 第三方库（不需要装 Boost、OpenSSL 之类的大包），只需要四样东西：
 
-- 一个支持 C++17 的编译器（GCC 9+、Clang 10+ 或 MSVC 2019+）
+- 一个支持 C++17 的编译器（GCC 9+ 或 Clang 10+）
 - CMake 3.16 或更高版本
 - Git 2.28 或更高版本
 - Python 3.10 或更高版本
@@ -21,35 +21,28 @@
 
 ## 2. 安装工具链
 
-### Windows
+### Windows（使用 MSYS2）
 
-Windows 上配 C++ 环境有不少路子，为了少在几个终端之间来回切换，推荐使用 Git for Windows 搭配 MSYS2 的 UCRT64 工具链。配好之后，你可以在同一个 Git Bash 窗口里敲完本课程全部的 Bash、Git、CMake 和 Python 命令。
+Windows 上为了尽量减少下载体积，同时避免装好几个软件还要手动配置环境变量，本课程统一使用 MSYS2：只要装这一个工具，就可以在同一个终端里把 Bash、Git、`g++`、CMake 和 Python 一次性配齐。
 
-第一步，安装 Git for Windows：前往 https://git-scm.com/download/win 下载安装程序，一路保留默认选项即可。安装完开始菜单里会出现“Git Bash”。
+1. 前往 https://www.msys2.org/ 下载安装 MSYS2（安装路径建议保留默认的 `C:\msys64`）。
+2. 安装完成后，在开始菜单里会多出几个名字相近的快捷方式。本课程全程只使用 **`MSYS2 UCRT64`**（注意看名字里的 `UCRT64`，不要点成 `MSYS` 或 `MINGW64`）。
+3. 打开 `MSYS2 UCRT64`，先用它自带的包管理器 `pacman` 更新基础组件：
+   ```bash
+   pacman -Syu
+   ```
+   如果更新核心组件后终端提示关闭窗口，按提示关掉，再从开始菜单重新打开 `MSYS2 UCRT64`。
+4. 运行下面这一条命令，一次性安装 `git`、`g++`、`cmake`、`ninja`（底层构建工具）和 `python`：
+   ```bash
+   pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-python
+   ```
+   不用另外安装官网 Python，也不用手动去改 Windows 的环境变量 `PATH`。
 
-第二步，安装 C++ 编译器和 CMake：前往 https://www.msys2.org/ 下载安装 MSYS2（保留默认路径 `C:\msys64` 最省事）。装好后从开始菜单打开 `MSYS2 UCRT64`（注意名字里的 `UCRT64`，不要点成 `MSYS`），用 MSYS2 自带的包管理器 `pacman` 先更新基础组件：
-
-```bash
-pacman -Syu
-```
-
-如果更新完核心组件提示关闭窗口，按提示关掉再重开 `MSYS2 UCRT64`，接着安装 `g++` 编译器、CMake 和构建执行工具 Ninja：
-
-```bash
-pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
-```
-
-装完之后，还需要把 `C:\msys64\ucrt64\bin` 加入系统的 `PATH` 环境变量。原因很简单：你在终端里敲 `g++` 或 `cmake` 时，系统并不会满硬盘搜索程序，而是只去 `PATH` 列表里的目录中查找。在 Windows 搜索栏输入“编辑系统环境变量”，打开“环境变量”，选中 `Path` 点“编辑”再点“新建”，把 `C:\msys64\ucrt64\bin` 填进去并一路确定。
-
-如果你电脑上原本就装了 Visual Studio，也可以直接用微软的 MSVC 编译器，不必再装 MSYS2：在 Visual Studio Installer 里勾选“使用 C++ 的桌面开发”即可获得 `cl` 和 CMake。不过要注意，用 MSVC 编译 C++ 时需要打开“Developer PowerShell for VS”或“x64 Native Tools Command Prompt”，而做 Lab 0 的 Bash 脚本时仍需切回 Git Bash。
-
-第三步，安装 Python：前往 https://www.python.org/downloads/ 下载安装包。点“Install Now”之前，务必勾选窗口最底部的 `Add python.exe to PATH`。
-
-全部装完后，把之前开着的终端窗口全关掉，新开一个 Git Bash 窗口，刚改好的 `PATH` 环境变量才会生效。
+平时做实验时，你只需要在 VS Code 里编辑代码，切到 `MSYS2 UCRT64` 窗口里敲全部实验命令。顺便记一条小习惯：在 MSYS2 终端里访问 Windows 磁盘时，盘符写成小写斜杠路径，例如 Windows 下的 `D:\courses\test-lab`，在 MSYS2 终端里对应 `cd /d/courses/test-lab`。
 
 ### Linux（Ubuntu / Debian）
 
-直接用包管理器安装即可：
+直接用系统包管理器安装即可：
 
 ```bash
 sudo apt update
@@ -62,7 +55,7 @@ sudo apt install -y build-essential cmake git python3
 
 ## 3. 检查安装是否生效
 
-打开你的终端（Windows 请打开 Git Bash），逐条运行下面四条命令，核对输出的版本号：
+打开你的终端（Windows 请打开 `MSYS2 UCRT64`），逐条运行下面四条命令，核对输出的版本号：
 
 ```console
 $ g++ --version
@@ -76,7 +69,7 @@ $ python3 --version
 Python 3.12.3
 ```
 
-如果使用 MSVC 环境，检查编译器命令为 `cl`；Windows 下如果系统把 Python 命名为 `python` 而不是 `python3`，后面命令里把 `python3` 换成 `python` 即可。如果其中某条提示 `command not found`，不要继续往下走，先看第 5 节把 `PATH` 排查好。
+如果其中某条提示 `command not found`，不要继续往下走，先看第 5 节排查环境。
 
 ---
 
@@ -116,9 +109,8 @@ $ python3 scripts/run_tests.py --lab lab1
 
 ## 5. 常见环境问题
 
-- `command not found`（或“不是内部或外部命令”）：检查对应工具的 `bin` 目录是否已加入 `PATH`，以及修改 `PATH` 后是否关闭并重新打开了终端窗口。
-- Windows 输入 `python3` 弹出 Microsoft Store：这是 Windows 自带的应用商店占位别名。在 Windows 设置中搜索“管理应用执行别名”，关掉 `python.exe` 和 `python3.exe` 的开关，或者直接改用 `python`。
-- Windows Git Bash 运行 `cmake -S . -B build` 报错找不到生成器：先删除失败的 `build/` 目录（`rm -rf build`），再显式指定安装好的 Ninja：`cmake -S . -B build -G Ninja`。
-- Windows 下编写 Bash 脚本报 `$'\r': command not found`：Windows 编辑器默认可能用 `CRLF`（`\r\n`）保存文件，Bash 会把行尾多余的 `\r` 当成命令字符。在 VS Code 窗口右下角把换行符从 `CRLF` 切换成 `LF` 后重新保存即可。
+- 提示 `command not found`：Windows 用户请确认打开的是开始菜单里的 `MSYS2 UCRT64`（如果误开了 `MSYS`，里面找不到刚才安装的 `ucrt64` 工具）；Linux 用户请确认依赖安装成功并重新打开终端。
+- Windows 下编写 Bash 脚本报 `$'\r': command not found`：Windows 编辑器新建文件默认可能使用 `CRLF`（`\r\n`）保存，Bash 会把行尾多余的 `\r` 当成命令字符。在 VS Code 窗口右下角把换行符从 `CRLF` 切换成 `LF` 后重新保存即可。
+- `cmake --build build` 出现目录或缓存错乱：直接删除 `build/` 目录（`rm -rf build`），重新运行 `cmake -S . -B build && cmake --build build`。
 
 工具全部跑通之后，就可以进入 [01. Bash 命令行与 Git 版本控制](01-bash-and-git.md)。

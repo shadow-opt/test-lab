@@ -1,8 +1,8 @@
-# Lab 0: Bash 文本处理与 Git 历史恢复
+# Lab 0: Bash 命令与 Git 历史恢复
 
-- 预计耗时：2 到 4 小时
+- 预计耗时：1 到 2 小时
 - 前置阅读：[00. 开发环境配置](../docs/00-setup.md)、[01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md)
-- Windows 环境提示：本实验需在 Git Bash 中执行脚本与 Git 命令；编写 `collect.sh` 时请将编辑器换行符设置为 `LF`（若保存为 `CRLF`，Bash 执行时会报 `'\r': command not found` 等错误）。
+- Windows 环境提示：本实验请在 `MSYS2 UCRT64` 终端中执行脚本与 Git 命令；编写 `collect.sh` 时请将编辑器换行符设置为 `LF`（若保存为 `CRLF`，Bash 执行时会报 `'\r': command not found` 等错误）。
 
 ---
 
@@ -15,32 +15,31 @@ python3 starter/setup_lab0.py
 ```
 
 脚本会在 `lab0-bash-git/workspace/` 下创建两个任务目录：
-- `workspace/maze/`：用于 Part A（Bash 查找与文本提取）
+- `workspace/maze/`：用于 Part A（Bash 查找与排序去重）
 - `workspace/git_rescue/`：用于 Part B（Git 历史恢复与冲突合并）
 
 如果操作失误需要重置环境，可运行 `python3 starter/setup_lab0.py --force` 重新生成。
 
 ---
 
-## 2. Part A：编写 `collect.sh` 提取日志令牌
+## 2. Part A：编写 `collect.sh` 收集线索行
 
-`workspace/maze/` 包含多层嵌套子目录（其中部分目录名和文件名含空格），散布着 `.log`、`.txt`、`.tmp`、`.md` 等多种文件。其中只有以 `.log` 结尾的普通文件里包含有效线索行，格式类似：
+`workspace/maze/` 包含多层嵌套子目录（其中部分目录名和文件名含空格），散布着 `.log`、`.txt`、`.tmp`、`.md` 等多种文件。其中只有以 `.log` 结尾的普通文件里包含有效线索行，每条有效线索独成一行，格式类似：
 
 ```text
-[2026-03-10 09:10:00] INFO SECRET_TOKEN: phoenix-42
+SECRET_TOKEN:phoenix-42
 ```
 
-注意：非 `.log` 文件里存在干扰性的 `SECRET_TOKEN:` 行，必须忽略；不同 `.log` 文件中可能出现重复的 token，部分行尾可能带有多余空格或 `\r`。
+注意：非 `.log` 文件里存在干扰性的 `SECRET_TOKEN:` 行，必须忽略；不同 `.log` 文件中可能出现重复的线索行。
 
 ### 任务要求
 
 在 `lab0-bash-git/` 目录下创建可执行脚本 `collect.sh`：
 1. 接收两个位置参数：`$1` 为待扫描的目标目录路径，`$2` 为输出文件路径（两者路径均可能含空格）。
-2. 递归查找 `$1` 下所有以 `.log` 结尾的普通文件。
-3. 筛选包含 `SECRET_TOKEN:` 的行，只提取 `SECRET_TOKEN:` 之后的 token 内容，去掉首尾空白字符与 `\r`。
-4. 对提取结果去重，并按标准 ASCII 字典序（`LC_ALL=C sort -u`）排序后每行一个写入 `$2`。
-5. 当 `$1` 中没有任何 `.log` 文件，或 `.log` 文件中没有任何匹配 `SECRET_TOKEN:` 的行时，也必须正常创建空输出文件 `$2` 并以退出码 `0` 结束（如果使用了 `set -euo pipefail`，注意 `grep` 在无匹配时会返回 `1`，可参考 [01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md) 中 `{ ... || true; }` 的处理方式）。
-6. 赋予可执行权限，并对默认迷宫运行一次以生成 `lab0-bash-git/tokens.txt`：
+2. 递归查找 `$1` 下所有以 `.log` 结尾的普通文件，筛选其中包含 `SECRET_TOKEN:` 的行（不要附加文件名前缀）。
+3. 将筛出的整行去重并按字典序排序（`sort -u`）后写入 `$2`。
+4. 当 `$1` 中没有任何 `.log` 文件，或 `.log` 文件中没有任何匹配 `SECRET_TOKEN:` 的行时，也必须正常创建空输出文件 `$2` 并以退出码 `0` 结束（按 [01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md) 中的 `find ... | sort -u > "$2"` 管道写法即可天然满足）。
+5. 赋予可执行权限，并对默认迷宫运行一次以生成 `lab0-bash-git/tokens.txt`：
    ```bash
    chmod +x collect.sh
    ./collect.sh workspace/maze tokens.txt
@@ -51,22 +50,23 @@ python3 starter/setup_lab0.py
 
 ### 运行与输出样例
 
-假设某几个 `.log` 文件中有如下内容（包含重复项、行尾空格与 `\r`）：
+假设某几个 `.log` 文件中有如下内容：
 
 ```text
-[2026-03-10 09:10:00] INFO SECRET_TOKEN: silver-falcon-23  
-[2026-03-10 09:20:00] AUDIT SECRET_TOKEN: amber-beacon-17
-[2026-03-10 09:30:00] AUDIT SECRET_TOKEN: silver-falcon-23
+[2026-03-10 08:00:01] INFO Boot sequence complete
+SECRET_TOKEN:silver-falcon-23
+SECRET_TOKEN:amber-beacon-17
+SECRET_TOKEN:silver-falcon-23
 ```
 
-对上面这几行日志运行 `./collect.sh` 后，输出文件会按字典序排列并去掉重复与多余空白：
+对上面这些日志文件运行 `./collect.sh` 后，输出文件会按字典序排列并去掉重复项：
 
 ```text
-amber-beacon-17
-silver-falcon-23
+SECRET_TOKEN:amber-beacon-17
+SECRET_TOKEN:silver-falcon-23
 ```
 
-对默认迷宫运行 `./collect.sh workspace/maze tokens.txt` 后，用 `cat tokens.txt` 自查应能看到 8 行不重复、按字典序排列的 token（形如 `amber-beacon-17`）。
+对默认迷宫运行 `./collect.sh workspace/maze tokens.txt` 后，用 `cat tokens.txt` 自查应能看到 8 行不重复、按字典序排列的 `SECRET_TOKEN:...` 行。
 
 ---
 

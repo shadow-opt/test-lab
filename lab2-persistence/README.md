@@ -74,7 +74,7 @@
 
 ## 4. 完整终端示例与手工排查
 
-因为 `capers` 会在当前工作目录生成 `.capers/`，建议先编译并在临时目录中手工运行验证（Windows MSVC 下可执行文件为 `build\lab2-persistence\Debug\capers.exe`）：
+因为 `capers` 会在当前工作目录生成 `.capers/`，建议先编译并在临时目录中手工运行验证：
 
 ```bash
 cmake --build build --target capers

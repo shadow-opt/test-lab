@@ -116,7 +116,7 @@ python3 scripts/run_tests.py --lab gitlet --stage 0
 
 ### 终端交互与手工排查示例
 
-在临时目录中按 `init -> add -> commit -> log -> status` 走一遍完整流程，能最快发现格式或持久化问题（Windows MSVC 下对应 `build\proj-gitlet\Debug\gitlet.exe`）：
+在临时目录中按 `init -> add -> commit -> log -> status` 走一遍完整流程，能最快发现格式或持久化问题：
 
 ```bash
 cmake --build build --target gitlet

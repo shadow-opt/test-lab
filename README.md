@@ -6,12 +6,12 @@
 
 本课程不依赖任何第三方 C++ 系统库，仅需以下基础工具：
 
-- C++17 编译器（GCC 9+、Clang 10+ 或 MSVC 2019+）
+- C++17 编译器（GCC 9+ 或 Clang 10+）
 - CMake 3.16+
-- Git 2.28+（Windows 建议使用 Git for Windows 自带的 Git Bash）
+- Git 2.28+
 - Python 3.10+（用于运行本地自测脚本）
 
-详细安装与验证步骤见 [docs/00-setup.md](docs/00-setup.md)。
+Windows 用户通过 MSYS2（`MSYS2 UCRT64`）一条命令即可配齐以上全部工具，详见 [docs/00-setup.md](docs/00-setup.md)。
 
 ## 课程目录
 
