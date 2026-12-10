@@ -50,7 +50,7 @@ python3 scripts/run_tests.py --lab gitlet --stage 0
   - message：`initial commit`
   - timestamp：Unix epoch 0（`Thu Jan 01 00:00:00 1970 +0000`）
   - 无父提交、无追踪文件
-- 创建分支 `master` 指向初始提交，并将 `HEAD` 指向 `master`。
+- 创建分支 `master` 指向初始提交，并将 `HEAD` 指向 `master`（注意：前面真实 Git 演练使用 `main`，但本实验为对齐经典 Gitlet 规格与测试，初始分支名固定为 `master`，请勿写成 `main`）。
 - 若 `.gitlet/` 已存在：报错退出（例如 `A Gitlet version-control system already exists in the current directory.`）。
 
 ### 2. `./gitlet add <file name>`
@@ -105,13 +105,13 @@ python3 scripts/run_tests.py --lab gitlet --stage 0
 
 ### 终端交互与手工排查示例
 
-在临时目录中按 `init -> add -> commit -> log -> status` 走一遍完整流程，能最快发现格式或持久化问题：
+在课程仓库外部的临时目录中按 `init -> add -> commit -> log -> status` 走一遍完整流程，能最快发现格式或持久化问题（在 Windows `MSYS2 UCRT64` 中，`/tmp/gitlet_demo` 位于 `<MSYS2安装目录>\tmp\gitlet_demo`，构建出的 `gitlet.exe` 在 MSYS2 Bash 里写成 `gitlet` 或 `gitlet.exe` 均可运行；请不要在 `test-lab` 源码目录内直接执行 `gitlet init`）：
 
 ```bash
 cmake --build build --target gitlet
-GITLET_BIN="$(pwd)/build/proj-gitlet/gitlet"
+GITLET_BIN="$(pwd)/build/proj-gitlet/gitlet"   # $(pwd) 会展开为当前目录的绝对路径
 
-mkdir -p /tmp/gitlet_demo && cd /tmp/gitlet_demo
+rm -rf /tmp/gitlet_demo && mkdir -p /tmp/gitlet_demo && cd /tmp/gitlet_demo
 "$GITLET_BIN" init
 printf "This is a wug.\n" > wug.txt
 "$GITLET_BIN" add wug.txt
@@ -120,7 +120,7 @@ printf "This is a wug.\n" > wug.txt
 "$GITLET_BIN" status
 ```
 
-如果测试失败，可以直接检查 `.gitlet/` 下的实际文件内容（如 `HEAD`、分支指针、暂存区和 Commit 对象文件）来核对每一步写入是否符合预期：
+如果测试失败，可以直接检查 `.gitlet/` 下的实际文件内容（以下路径为示意，实际文件名以你在 `DESIGN.md` 中设计的磁盘布局为准）来核对每一步写入是否符合预期：
 
 ```bash
 ls -la .gitlet
@@ -130,7 +130,7 @@ cat .gitlet/refs/heads/master
 
 阶段自测（先切回 `test-lab` 仓库根目录再运行）：
 ```bash
-cd -   # 或 cd /path/to/test-lab，确保当前位于仓库根目录
+cd -   # 切回上一个所在目录（或手动 cd /path/to/test-lab）
 python3 scripts/run_tests.py --lab gitlet --stage 1
 ```
 
@@ -147,7 +147,7 @@ python3 scripts/run_tests.py --lab gitlet --stage 1
    - 若对应提交不存在或该提交不含该文件：报错退出。
 3. `./gitlet checkout <branch name>`
    - 若分支不存在或目标分支就是当前分支：报错退出。
-   - 未追踪文件保护：若工作区存在未被当前 `HEAD` Commit 追踪、但会被目标分支覆盖的文件，报错退出并**原子中止**（不得改动工作区文件、分支指针或暂存区）。
+   - 未追踪文件保护：若工作区存在未被当前 `HEAD` Commit 追踪、但会被目标分支覆盖的文件，报错退出并**保持原状**（先完整检查再写盘，出错时不得改动任何工作区文件、分支指针或暂存区）。
    - 否则：将目标分支 HEAD Commit 中的全部文件写入工作区，删除当前分支追踪但目标分支不存在的文件，清空暂存区，并将 `HEAD` 更新为 `<branch name>`。
 
 ### 8. `./gitlet branch <branch name>`
@@ -182,7 +182,7 @@ python3 scripts/run_tests.py --lab gitlet --stage core  # 运行全部必做测�
    - 若分叉点等于 `given`：向 `stdout` 输出 `Given branch is an ancestor of the current branch.` 并以退出码 `0` 结束。
    - 若分叉点等于 `current`：快进合并——按 `given` 的快照更新工作区（需先检查未追踪文件；若被未追踪文件阻挡则报错退出并保持原状），将当前分支指针推进到 `given`，清空暂存区，向 `stdout` 输出 `Current branch fast-forwarded.` 并以退出码 `0` 结束。
 3. 未追踪文件保护：
-   - 若工作区存在未被当前 `HEAD` 追踪且会被本次 `merge` 覆盖或写入冲突的文件，报错退出并原子中止。
+   - 若工作区存在未被当前 `HEAD` 追踪且会被本次 `merge` 覆盖或写入冲突的文件，报错退出并保持原状（先完整检查再动磁盘，出错时不得改动任何文件与状态）。
 4. 逐文件三方哈希比较（文件级比较，不做行级 diff）：
    - 仅在 `given` 修改（相对于分叉点）：采用 `given` 版本写入工作区并更新快照。
    - 仅在 `current` 修改：保持不变。
@@ -191,12 +191,27 @@ python3 scripts/run_tests.py --lab gitlet --stage core  # 运行全部必做测�
    - 仅在 `given` 新增：采用 `given` 版本写入工作区并更新快照。
    - 分叉点存在、`current` 未改、`given` 删除：从工作区删除并从快照移除。
    - 分叉点存在、`given` 未改、`current` 删除：保持删除。
-   - 冲突（两侧以不同方式修改，包括一改一删或双新增不同内容）：按 `"<<<<<<< HEAD\n" + current_content + "=======\n" + given_content + ">>>>>>>\n"` 拼接冲突内容（某侧文件为空或被删除时对应字符串为空，结尾 `>>>>>>>` 后紧跟换行 `\n`），覆盖工作区文件并记入新提交快照：
+   - 冲突（两侧以不同方式修改，包括一改一删或双新增不同内容）：按下面精确公式拼接冲突内容（某侧文件为空或被删除时对应字符串为 `""`，**不要**在 `current_content` 或 `given_content` 后面额外补 `\n`，结尾 `>>>>>>>` 后紧跟一个 `\n`），覆盖工作区文件并记入新提交快照：
+     ```cpp
+     std::string merged = "<<<<<<< HEAD\n" + current_content + "=======\n" +
+                          given_content + ">>>>>>>\n";
+     ```
+     例如，当 `current` 内容为 `"master-f\n"`、`given` 内容为 `"other-f\n"` 时（原文件自带末尾换行），拼接结果为：
      ```text
      <<<<<<< HEAD
-     (当前分支文件内容，若非空则保留原有内容)=======
-     (目标分支文件内容，若非空则保留原有内容)>>>>>>>
+     master-f
+     =======
+     other-f
+     >>>>>>>
      ```
+     如果 `current` 为 `"master-f\n"` 而 `given` 删除了该文件（`given_content == ""`），拼接结果则为：
+     ```text
+     <<<<<<< HEAD
+     master-f
+     =======
+     >>>>>>>
+     ```
+     （如果原文件内容末尾本身没有 `\n`，`=======` 或 `>>>>>>>` 就会直接紧跟在原内容最后一个字符之后，严格按上述字符串拼接公式实现即可。）
 5. 生成合并提交：
    - 自动创建一个包含两个父提交（`[current_id, given_id]`）的新提交，提交信息为 `Merged <given branch name> into <current branch name>.`，清空暂存区。
    - 如果本次合并出现过至少一处冲突，向 `stdout` 输出：`Encountered a merge conflict.`（以退出码 `0` 结束）。

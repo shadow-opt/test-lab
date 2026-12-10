@@ -52,12 +52,12 @@ public:
 
 1. **隐式 `this` 指针**：当你写 `t1.scale(2)` 时，编译器在背后悄悄把 `&t1` 当作一个隐藏参数 `this` 传进函数。成员函数里直接写 `a_` 就等价于 `this->a_`。习惯上我们会给成员变量末尾加下划线（`a_`），避免和构造函数参数名（`a`）冲突。
 2. **成员函数末尾的 `const`**：对应 C 写法里的 `const struct Triangle* tri`。写成 `double perimeter() const` 表示该函数承诺不修改对象状态；一个只读的 `const Triangle` 对象只能调用末尾带 `const` 的成员函数。
-3. **访问控制**：`private:` 下面的成员只能被本类自己的成员函数访问；`public:` 是对外接口；`protected:` 对外隐藏，但允许派生类访问（例如 Lab 1 里 `Entity` 的 `setHp`）。
+3. **访问控制**：`private:` 下面的成员只能被本类自己的成员函数访问；`public:` 是对外接口；`protected:` 对外隐藏，但允许派生类（即后文第 3 节的子类）访问（例如 Lab 1 里 `Entity` 的 `setHp`）。
 4. **成员初始化列表**：构造函数参数列表后面 `: a_(a), b_(b), c_(c)` 叫初始化列表。它会在进入 `{}` 函数体之前直接初始化好所有成员（相比在函数体里写 `a_ = a;` 可以避免“先默认构造再赋值”的多余开销，而且初始化引用成员和基类部分必须用初始化列表）。
 
 ### 头文件、源文件、命名空间与 `::`
 
-真实项目里，类的声明放在头文件（`.hpp`）里，成员函数实现放在源文件（`.cpp`）里。头文件开头写 `#pragma once`，防止重复包含触发重定义；代码通常放进 `namespace`（标准库在 `std`，Lab 1 在 `dungeon`）里避免命名冲突。
+真实项目里，类的声明放在头文件（`.hpp`）里，成员函数实现放在源文件（`.cpp`）里。头文件开头写 `#pragma once`，防止重复包含触发重定义；代码通常放进 `namespace`（标准库在 `std`，Lab 1 在 `dungeon`）里避免命名冲突。符号 `::` 叫作用域运算符，表示后面的名字属于前面的命名空间或类，比如 `std::string` 表示 `std` 里的 `string`，`Inventory::addItem` 表示 `Inventory` 类里的成员函数 `addItem`。
 
 ```cpp
 // Inventory.hpp
@@ -91,7 +91,7 @@ int Inventory::countOf(const std::string& name) const { /* ... */ }
 
 ### 引用（Reference）
 
-C++ 的引用 `T&` 可以看作“绑定到已有对象的别名”：定义时必须绑定、不能为 `nullptr`、访问成员直接用 `.`。函数传参按下面三条选即可：
+C++ 的引用 `T&` 可以看作“绑定到已有对象的别名”：定义时必须绑定、不能为 `nullptr`（C++ 里的空指针，用来替代旧 C 代码里本质上是整数 `0` 的 `NULL`）、访问成员直接用 `.`。函数传参按下面三条选即可：
 
 - `int`、`double`、`bool` 这类小类型：按值传递。
 - `std::string`、`std::vector`、`std::map` 等大对象，函数只读不改：一律传常引用 `const T&`（零拷贝且禁止误改）。
@@ -110,32 +110,43 @@ oss << role << " " << name << " (HP: " << 80 << "/" << 80 << ")";
 std::string desc = oss.str();
 ```
 
-`std::cout` 也是类似的流对象，区别在于它把 `<<` 写入的内容打印到终端屏幕。常用成员函数包括：`empty()`、`size()`、`substr(pos, len)`、`find(sub)`（找不到返回 `std::string::npos`），以及在 C++17 中判断前缀的 `s.rfind(prefix, 0) == 0`（`rfind` 表示从给定下标往回查找，传 `0` 相当于只检查下标 0 处是否匹配 `prefix`）。
+`std::cout`（需要 `#include <iostream>`）也是类似的流对象，区别在于它把 `<<` 写入的内容打印到终端屏幕。`std::string` 最常用的几个成员函数是 `empty()`（是否为空）、`size()`（字符长度）、`substr(pos, len)`（截取子串）和 `find(sub)`（查找子串位置，找不到时返回 `std::string::npos`）。
 
 本课程高频使用的四个容器：
 
 - `std::vector<T>`：连续内存的动态数组（`push_back`、`size`、`empty`）。
-- `std::map<K, V>`：按键（Key）严格升序排列的键值映射（查找 $O(\log n)$）。Lab 1 的 `Inventory::listItems()` 和 Gitlet 的 `status` 都靠它天然输出字典序。
+- `std::map<K, V>`：按键（Key）严格升序排列的键值映射（查找复杂度 `O(log n)`）。Lab 1 的 `Inventory::listItems()` 和 Gitlet 的 `status` 都靠它天然输出字典序。
 - `std::set<T>`：有序且自动去重的集合（适合 Gitlet 的待删除文件名列表）。
-- `std::unordered_set<T>` / `std::unordered_map<K, V>`：基于哈希表的无序集合/映射，适合图搜索（BFS）里判重 `visited` 或记录距离。
+- `std::unordered_set<T>` / `std::unordered_map<K, V>`：基于哈希表的无序集合/映射，适合只需要快速判断“某个元素是否出现过”、不关心排列顺序的场景。
 
-使用 `std::map` 查询时要小心一个经典报错——`items_[name]` 在 `const` 成员函数里无法通过编译：
+使用 `std::map` 做只读查询时要小心一个经典报错：`items_[name]` 在 `const` 成员函数里无法通过编译。原因是方括号 `[]` 在键不存在时会自动往 `map` 里插入一条默认值，不属于只读操作。只读查询应当改用 `find()`：
 
 ```cpp
 int Inventory::countOf(const std::string& name) const {
-    auto it = items_.find(name);   // auto 让编译器自动推导变量类型，省去手写冗长迭代器类型
+    auto it = items_.find(name);   // auto 让编译器自动推导变量类型
     if (it == items_.end()) {
         return 0;
     }
-    return it->second;   // it->first 是键，it->second 是值
+    return it->second;
 }
 ```
 
-原因是方括号 `[]` 在键不存在时会自动往 `map` 里插入一条默认值，不属于只读操作；只读查询应当用 `find()` 配合迭代器，删除条目可以用 `items_.erase(it)`。遍历 `map` 时，C++17 支持结构化绑定与范围 `for`（`result` 里的元素类型为 `std::pair<std::string, int>`）：
+这里的 `it` 叫**迭代器（Iterator）**，初学时可以把它理解成指向容器里某一条记录的指针：`find()` 没找到时会返回末尾哨兵 `items_.end()`；找到了就用 `it->first` 取键、用 `it->second` 取值；需要删除该条目时，可以直接调用 `items_.erase(it)`。
+
+遍历容器时，C++ 提供了简洁的范围 `for` 循环。比如遍历一个整数数组，不需要再手写下标 `i`：
+
+```cpp
+std::vector<int> nums = {10, 20, 30};
+for (int x : nums) {
+    std::cout << x << "\n";
+}
+```
+
+遍历 `std::map` 时，每一项包含键和值两份数据（`std::pair`），C++17 允许在范围 `for` 里用方括号把它们直接拆成两个名字（`const auto&` 表示只读引用，避免每轮循环拷贝字符串）：
 
 ```cpp
 for (const auto& [name, count] : items_) {
-    result.push_back({name, count});
+    result.push_back({name, count});   // {name, count} 会构造一条 std::pair<std::string, int>
 }
 ```
 
@@ -198,7 +209,7 @@ void allTalk(Bird& b) {
 
 关于继承和多态，做 Lab 1 只需要记住五条实用规则：
 
-1. **必须通过基类指针或引用触发多态**：如果写成按值赋值 `Duck d; Bird b = d;`，多余的子类字段会被“切掉”（对象切片），动态绑定也会失效。
+1. **必须通过基类指针或引用触发多态**：如果写成按值赋值 `Duck d; Bird b = d;`，多余的子类字段会被直接裁掉（只保留基类那一半，常称对象切片），动态绑定也会失效。
 2. **`virtual` 与 `override`**：在基类声明处加 `virtual`，在子类重写函数末尾加 `override`（这样一旦漏写 `const` 或参数类型不对，编译器会立刻报错提醒，而不是静默失效）。在 `.cpp` 写实现时同样不要重复写 `virtual` 或 `override`。
 3. **析构函数也要写 `virtual`**：多态基类几乎总是写 `virtual ~Entity() = default;`（这里的 `= default` 表示让编译器自动生成默认析构实现），保证以后通过基类指针销毁子类对象时，子类的析构逻辑也能正确执行。
 4. **纯虚函数与抽象类**：像 `virtual int computeDamage() const = 0;` 这样带 `= 0` 的函数叫纯虚函数（表示基类不提供实现，留给子类各自实现，注意和上面“生成默认实现”的 `= default` 区分）。包含纯虚函数的类叫抽象类，不能直接创建 `Entity` 对象，但可以用 `Entity&` 或 `std::unique_ptr<Entity>` 指向实现了全部纯虚函数的子类。
@@ -232,12 +243,10 @@ fighters.push_back(std::move(goblin));     // 正确：把所有权转移给 fig
 
 ![std::unique_ptr 独占所有权与 std::move 移交](images/cpp-unique-ptr-move.svg)
 
-顺带一提，`std::move` 也常用于构造函数初始化列表（如 `: name_(std::move(name))`），把按值传进来的长字符串内部缓冲区直接移交过去，减少一次拷贝；C++ 里用 `nullptr` 表示空指针，替代本质是整数 `0` 的 `NULL`。
-
 遍历 `std::vector<std::unique_ptr<Entity>>` 时，记得加引用避免拷贝：`for (const auto& e : entities_)`（访问指向的角色成员直接像普通指针一样写 `e->isAlive()`）。至于函数签名上的所有权约定也很直观：
 
 - `Arena::addEntity(std::unique_ptr<Entity> entity)`：接收 `unique_ptr`，表示接管这个对象的生命周期（判空 `if (entity)` 后再 `std::move` 存进 `entities_`）。
-- `Arena::duel(Entity& a, Entity& b)`：接收普通引用 `Entity&`，表示只是临时借用两个角色打一场决斗，不接管生命周期。在 `Arena::battleRoyale()` 中可以用 `e.get()` 从 `unique_ptr` 取出临时观察指针 `Entity*`，再解引用传给 `duel`。
+- `Arena::duel(Entity& a, Entity& b)`：接收普通引用 `Entity&`，表示只是临时借用两个角色打一场决斗，不接管生命周期。在 `Arena::battleRoyale()` 中需要边遍历边暂存找到的前两位存活者，可以用 `e.get()` 从 `unique_ptr` 取出临时观察指针 `Entity*` 存进局部变量（如 `Entity* first = e.get();`），找齐两位后再解引用 `*first` 传给 `duel`。
 
 ---
 
@@ -245,9 +254,10 @@ fighters.push_back(std::move(goblin));     // 正确：把所有权转移给 fig
 
 C++ 编译器报错有时一屏几十行，往上翻到**第一条 `error:`** 优先修好它，后面的连锁报错往往会跟着全部消失。
 
-跑 Lab 1 测试时，除了用 `python3 scripts/run_tests.py --lab lab1` 跑全套测试，也可以直接向测试程序传入关键词单独运行某个用例：
+跑 Lab 1 测试时，除了用 `python3 scripts/run_tests.py --lab lab1` 跑全套测试，也可以先重新编译测试程序，再传入关键词单独运行某个用例（注意改完代码后必须先重新编译，否则跑到的还是旧程序）：
 
 ```console
+$ cmake --build build --target lab1_public_tests
 $ ./build/lab1-cpp-oop/lab1_public_tests "Warrior"
 [PASS] Warrior armor reduces damage with minimum of 1
 ----------------------------------------

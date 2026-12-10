@@ -2,7 +2,7 @@
 
 - 预计耗时：1 到 2 小时
 - 前置阅读：[00. 配置你的开发环境](../docs/00-setup.md)、[01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md)
-- Windows 环境提示：本实验请在 `MSYS2 UCRT64` 终端中执行脚本与 Git 命令；编写 `collect.sh` 时请将编辑器换行符设置为 `LF`（若保存为 `CRLF`，Bash 执行时会报 `'\r': command not found` 等错误）。
+- Windows 环境提示：本实验请在 `MSYS2 UCRT64` 终端中执行脚本与 Git 命令；编写 `collect.sh` 时请将编辑器换行符设置为 `LF`（若保存为 `CRLF`，Bash 执行时会报 `$'\r': command not found` 等错误）。
 
 ---
 
@@ -111,3 +111,5 @@ git reflog
 ```bash
 python3 scripts/run_tests.py --lab lab0
 ```
+
+全部通过后，可以继续阅读 [02. 从 C 到现代 C++17 与轻量面向对象](../docs/02-cpp-from-c-and-oop.md)。

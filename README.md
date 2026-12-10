@@ -25,7 +25,7 @@ Windows 用户通过 MSYS2（`MSYS2 UCRT64`）一条命令即可配齐以上全�
 
 ## 构建与自测
 
-在仓库根目录执行以下命令运行各实验的本地公开测试：
+在仓库根目录执行以下命令运行各实验的本地公开测试（Windows 请在 `MSYS2 UCRT64` 终端执行）：
 
 ```bash
 python3 scripts/run_tests.py --lab lab0

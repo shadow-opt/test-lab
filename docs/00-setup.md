@@ -13,7 +13,7 @@
 
 ## 1. 选择一个代码编辑器
 
-写代码和在终端里编译测试是分开的，你可以用任何顺手的文本编辑器。如果还没有固定习惯，推荐安装 Visual Studio Code（https://code.visualstudio.com/），按需装上 `C/C++`（或 `clangd`）扩展；Linux 用户还可以顺手装上 `CMake Tools`（Windows 用户采用下文的 `MSYS2 UCRT64` 独立终端编译，**无需**安装 `CMake Tools`，若编辑器里偶发头文件波浪线或 Kit 提示，不影响在 `MSYS2 UCRT64` 中正常编译）。
+写代码和在终端里编译测试是分开的，你可以用任何顺手的文本编辑器。如果还没有固定习惯，推荐安装 [Visual Studio Code](https://code.visualstudio.com/)，按需装上 `C/C++` 扩展；Linux 用户还可以顺手装上 `CMake Tools`（Windows 用户采用下文的 `MSYS2 UCRT64` 独立终端编译，**无需**安装 `CMake Tools`，若编辑器里偶发头文件波浪线，不影响在 `MSYS2 UCRT64` 中正常编译）。
 
 之后做实验时，直接用 VS Code 打开 `test-lab` 整个根目录即可。当然，如果你更习惯 Vim、CLion 或其他编辑器，完全可以继续用。
 
@@ -25,7 +25,7 @@
 
 Windows 上为了尽量减少下载体积，同时避免装好几个软件还要手动配置环境变量，本课程统一使用 MSYS2：只要装这一个工具，就可以在同一个终端里把 Bash、Git、`g++`、CMake 和 Python 一次性配齐。
 
-1. 前往 https://www.msys2.org/ 下载安装 MSYS2（安装路径建议保留默认的 `C:\msys64`）。
+1. 前往 [msys2.org](https://www.msys2.org/) 下载安装 MSYS2（安装路径建议保留默认的 `C:\msys64`）。
 2. 安装完成后，在开始菜单里会多出几个名字相近的快捷方式。本课程全程只使用 **`MSYS2 UCRT64`**（注意看名字里的 `UCRT64`，不要点成 `MSYS` 或 `MINGW64`）。
 3. 打开 `MSYS2 UCRT64`，先用它自带的包管理器 `pacman` 更新基础组件：
    ```bash
@@ -74,17 +74,17 @@ sudo apt install -y build-essential cmake git python3
 
 ```console
 $ g++ --version
-g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0
+g++.exe (Rev2, Built by MSYS2 project) 14.2.0     # Linux 下类似 g++ (Ubuntu 13.3.0-...) 13.3.0
 ...
 $ cmake --version
-cmake version 3.28.3
+cmake version 3.31.4
 $ git --version
-git version 2.43.0
+git version 2.47.0
 $ python3 --version
-Python 3.12.3
+Python 3.12.8
 ```
 
-如果其中某条提示 `command not found`，不要继续往下走，先看第 5 节排查环境。
+具体小版本号不必和示例完全一致，满足开头要求的最低版本（GCC 9+ / CMake 3.16+ / Git 2.28+ / Python 3.10+）即可。如果其中某条提示 `command not found`，不要继续往下走，先看第 5 节排查环境。
 
 ---
 
@@ -94,16 +94,18 @@ Python 3.12.3
 
 ```console
 $ cmake -S . -B build
--- The CXX compiler identification is GNU 13.3.0
--- Configuring done (0.2s)
--- Generating done (0.0s)
+-- The CXX compiler identification is GNU 14.2.0
+-- Configuring done (0.8s)
+-- Generating done (0.1s)
 -- Build files have been written to: .../test-lab/build
 
 $ cmake --build build
-[ 10%] Building CXX object common/CMakeFiles/course_utils.dir/src/Utils.cpp.o
+[1/13] Building CXX object common/CMakeFiles/course_utils.dir/src/Utils.cpp.obj
 ...
-[100%] Built target gitlet
+[13/13] Linking CXX executable proj-gitlet/gitlet.exe
 ```
+
+说明：Windows 的 `MSYS2 UCRT64` 里，`cmake` 默认使用前面安装的 `Ninja` 生成器，因此编译进度显示为 `[1/13]` 这样的分数形式，产物后缀是 `.exe`；Linux 下默认使用 `Make`，进度会显示为 `[ 10%] ... [100%] Built target gitlet`，两者都是正常输出。
 
 为什么分两步？第一步 `cmake -S . -B build` 是配置阶段：`-S .` 指定源码根目录是当前目录（`.` 表示当前目录），`-B build` 指定把构建配置和编译产物都放进 `build/` 文件夹里，不弄乱源码目录。第二步 `cmake --build build` 才真正调用本机编译器把所有实验程序编译出来。
 
@@ -126,6 +128,7 @@ $ python3 scripts/run_tests.py --lab lab1
 
 - 提示 `command not found`：Windows 用户请确认打开的是开始菜单里的 `MSYS2 UCRT64`（如果误开了 `MSYS`，里面找不到刚才安装的 `ucrt64` 工具）；Linux 用户请确认依赖安装成功并重新打开终端。
 - Windows 下编写 Bash 脚本报 `$'\r': command not found`：Windows 编辑器新建文件默认可能使用 `CRLF`（`\r\n`）保存，Bash 会把行尾多余的 `\r` 当成命令字符。在 VS Code 窗口右下角把换行符从 `CRLF` 切换成 `LF` 后重新保存即可。
+- `cmake -S . -B build` 在 Windows 上误选了 Visual Studio 或报找不到 `nmake` / `make`：先运行 `which cmake` 确认调用的是 `/ucrt64/bin/cmake`（而不是系统里另装的 Windows 版 CMake），再删掉旧构建目录并显式指定 Ninja 生成器：`rm -rf build && cmake -S . -B build -G Ninja && cmake --build build`。
 - `cmake --build build` 出现目录或缓存错乱：直接删除 `build/` 目录（`rm -rf build`），重新运行 `cmake -S . -B build && cmake --build build`。
 
 ---
@@ -134,11 +137,11 @@ $ python3 scripts/run_tests.py --lab lab1
 
 > 本节面向准备使用 GitHub、或希望在 Windows（VS Code / PowerShell / Git Bash）与 `MSYS2 UCRT64` 两边都顺手使用 Git 的同学。本课程实验本身均为本地仓库操作，如果你暂时还没有 GitHub 账号，可以直接跳过本节，先进入第 01 讲。
 
-在 Windows 上，不必强行把 MSYS2 和 Git for Windows 合并成同一套程序（也不建议修改 `/etc/nsswitch.conf` 或全局拼接 `PATH`）。更稳妥的做法是保持程序各自隔离，只把两边的 **Git 提交身份** 和 **GitHub SSH 密钥** 对齐。
+在 Windows 上，不必强行把 MSYS2 和 Git for Windows 合并成同一套程序（也不建议手动把两套工具塞进全局 `PATH`）。更稳妥的做法是保持程序各自隔离，只把两边的 **Git 提交身份** 和 **GitHub SSH 密钥** 对齐。
 
 ### 6.1 安装 Git for Windows（仅 Windows，已安装可跳过）
 
-前往 https://git-scm.com/downloads/win 下载安装 Git for Windows。安装向导选项较多，**绝大多数保持默认一路点 Next 即可**，只需留意两处：
+前往 [git-scm.com](https://git-scm.com/downloads/win) 下载安装 Git for Windows。安装向导选项较多，**绝大多数保持默认一路点 Next 即可**，只需留意两处：
 
 - **默认分支名（Initial branch name）**：建议选择 `main`（与本课程及 GitHub 默认习惯一致）。
 - **换行符（Line ending conversions）**：默认选项会在检出文件时自动转换为 Windows `CRLF`；后续编写 Bash 脚本（`.sh`）时，记得在 VS Code 右下角确认换行符为 `LF`。
@@ -178,7 +181,7 @@ git config --list --show-origin
    ssh -T git@github.com
    ```
    看到 `Hi <你的用户名>! You've successfully authenticated, but GitHub does not provide shell access.` 即说明已打通。
-5. **同步到 `MSYS2 UCRT64`（仅 Windows 需要）**：打开 `MSYS2 UCRT64`，把刚生成的一对密钥复制到 MSYS2 的 `~/.ssh/`（自动读取当前 Windows 用户目录，不写死盘符）并同样测试：
+5. **同步到 `MSYS2 UCRT64`（仅 Windows 需要）**：打开 `MSYS2 UCRT64`，把刚生成的一对密钥复制到 MSYS2 的 `~/.ssh/` 并同样测试。下面命令里的 `$USERPROFILE` 是 Windows 用户目录（如 `C:\Users\你的用户名`），`cygpath -u` 负责把它转换成 MSYS2 认得的 `/c/Users/...` 路径，因此不必手动改盘符：
    ```bash
    mkdir -p ~/.ssh && chmod 700 ~/.ssh
    cp "$(cygpath -u "$USERPROFILE")/.ssh/id_ed25519" \
@@ -188,7 +191,7 @@ git config --list --show-origin
    ```
    两边都通过后，无论是 VS Code / Git Bash 还是 `MSYS2 UCRT64`，都可以直接使用 SSH 地址（`git@github.com:<用户名>/<仓库名>.git`）进行 `git clone` 和 `git push`。
 
-> **校园网 22 端口超时排错**：如果 `ssh -T git@github.com` 长时间卡住或报 `Connection timed out` / `port 22: Connection refused`，通常是网络拦截了 22 端口。可在 `~/.ssh/config`（不存在则新建）中加入以下配置改走 GitHub 官方 443 端口：
+> **校园网 22 端口超时排错**：如果 `ssh -T git@github.com` 长时间卡住或报 `Connection timed out` / `port 22: Connection refused`，通常是网络拦截了 22 端口。可在 `~/.ssh/config`（Windows 对应 `C:\Users\<用户名>\.ssh\config`，不存在时建议用 VS Code 新建，避免系统记事本自动保存成 `config.txt`）中加入以下配置改走 GitHub 官方 443 端口：
 > ```text
 > Host github.com
 >     Hostname ssh.github.com

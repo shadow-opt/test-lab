@@ -29,8 +29,8 @@
 
 ### Stage 2：分支切换与时间旅行（`checkout`、`branch`、`reset`）
 - 为什么单文件检出（`checkout -- <file>` 和 `checkout <id> -- <file>`）不能清空暂存区，而 `checkout <branch>` 与 `reset <id>` 切换完成后必须清空暂存区？
-- 在 `checkout <branch>` 与 `reset <commit id>` 中，如果检查到未追踪文件会被覆盖，怎样确保报错中止后工作区文件、分支指针和暂存区全部保持原状？
+- 在 `checkout <branch>` 与 `reset <commit id>` 中，如果检查到未追踪文件会被覆盖，你的代码顺序如何保证报错中止后，其他工作区文件、分支指针和暂存区全部保持原状？
 
 ### Stage 3（选做）：DAG 分叉点与三方合并（`merge`）
-- 在多父提交构成的 DAG 中，如何用 BFS 计算 `current` 与 `given` 距离当前分支最近的公共祖先？
+- 在带历史合并的 DAG 中，如何用 BFS 找出 `current` 与 `given` 真正有效的分叉点（既排除掉更老的祖先，又在平级公共祖先中选出离当前分支最近的一个）？
 - 发生冲突时（包括一侧修改一侧删除），整文件冲突标记的起止格式是什么？合并提交的两个父提交顺序如何确定？

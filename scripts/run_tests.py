@@ -16,6 +16,7 @@ TEST_TIMEOUT_SEC = 60
 
 
 def run_step(cmd: list[str], *, cwd: Path | None = None, timeout: int = TEST_TIMEOUT_SEC) -> bool:
+    sys.stdout.flush()
     try:
         res = subprocess.run(cmd, cwd=str(cwd) if cwd else None, timeout=timeout)
     except subprocess.TimeoutExpired:

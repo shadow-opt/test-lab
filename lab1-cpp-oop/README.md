@@ -73,9 +73,10 @@
 python3 scripts/run_tests.py --lab lab1
 ```
 
-如果只想单独运行某一部分测试，可以在编译后向 `lab1_public_tests` 传入测试名过滤关键词（例如只测背包模块）：
+如果只想单独运行某一部分测试，可以先重新编译测试程序，再向 `lab1_public_tests` 传入测试名过滤关键词（例如只测背包模块）：
 
 ```bash
+cmake --build build --target lab1_public_tests
 ./build/lab1-cpp-oop/lab1_public_tests "Inventory"
 ```
 
@@ -94,3 +95,5 @@ Starting fighters: 3
 Champion: Arthur
 Inventory total items: 3
 ```
+
+全部通过后，可以继续阅读 [03. CMake、文件系统与对象持久化](../docs/03-cmake-filesystem-persistence.md)。

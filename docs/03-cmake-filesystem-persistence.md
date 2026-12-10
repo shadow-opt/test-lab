@@ -52,7 +52,7 @@ try {
 当项目拆成多份 `.cpp` 并依赖公共工具库 `common` 时，从源码到可执行文件分成两步：
 
 1. 编译（Compile）：编译器把每个 `.cpp` 独立翻译成目标文件（`.o` 或 `.obj`）。头文件找不到或语法错误在这一步暴露。
-2. 链接（Link）：链接器把各个 `.o` 文件和静态库 `libcourse_utils.a` 拼在一起，把跨文件调用连上真正的地址。如果头文件声明了函数却忘了在 `.cpp` 实现，或者新建了 `.cpp` 忘了加进构建列表，就会报 `undefined reference to ...`。
+2. 链接（Link）：链接器把各个 `.o` 文件和静态库 `libcourse_utils.a`（提前编译打包好的公共工具代码）拼在一起，把跨文件调用连上真正的地址。如果头文件声明了函数却忘了在 `.cpp` 实现，或者新建了 `.cpp` 忘了加进构建列表，就会报 `undefined reference to ...`。
 
 打开 `proj-gitlet/CMakeLists.txt`：
 
@@ -180,17 +180,36 @@ utils::sha1("hellp") -> "d4baaad7a68a379b1e133e0fea0603051b0124ca"
 
 ---
 
-## 5. 手工运行与排查磁盘状态
+## 5. 手工运行、排查磁盘状态与 GDB 崩溃定位
 
-当黑盒测试失败时，最快的定位方式是在 `/tmp` 建一个空目录，手工敲一遍对应命令，然后把隐藏的 `.gitlet/` 翻出来检查：
+当黑盒测试失败时，最快的定位方式是在课程仓库外部建一个空目录（例如 `/tmp/try_gitlet`，在 Windows `MSYS2 UCRT64` 中对应 `<MSYS2安装目录>\tmp\try_gitlet`；不要建在 `test-lab` 仓库里面，以免把临时 `.gitlet/` 混进源码目录），手工敲一遍对应命令，然后把隐藏的 `.gitlet/` 翻出来检查：
 
 ```console
-$ mkdir -p /tmp/try_gitlet && cd /tmp/try_gitlet
+$ rm -rf /tmp/try_gitlet && mkdir -p /tmp/try_gitlet && cd /tmp/try_gitlet
 $ /path/to/test-lab/build/proj-gitlet/gitlet init
 $ ls -la .gitlet
 $ cat .gitlet/HEAD
 ```
 
-亲眼核对落盘后的纯文本内容，往往十几秒就能定位出是路径写错了、字段漏写了还是状态没有保存。
+说明：Windows 下编译产物实际叫 `gitlet.exe`，在 `MSYS2 UCRT64` 里写成 `.../gitlet` 或 `.../gitlet.exe` 均可运行。亲眼核对落盘后的纯文本内容，往往十几秒就能定位出是路径写错了、字段漏写了还是状态没有保存。
+
+如果程序直接闪退报 `Segmentation fault`（段错误，多半是访问了空指针或越界内存），光靠打印日志很难定位具体死在哪一行。这时可以先**切回 `test-lab` 仓库根目录**，以带调试信息的 Debug 模式重新编译（确保装有 `gdb`：Linux 可 `sudo apt install gdb`，Windows `MSYS2 UCRT64` 可 `pacman -S --needed mingw-w64-ucrt-x86_64-gdb`），再切到测试目录用 GDB 抓崩溃调用栈：
+
+```console
+$ cd /path/to/test-lab
+$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+$ cmake --build build --target gitlet
+$ cd /tmp/try_gitlet
+$ gdb /path/to/test-lab/build/proj-gitlet/gitlet        # Windows 下建议写成 gitlet.exe
+(gdb) run log
+Program received signal SIGSEGV, Segmentation fault.
+...
+(gdb) bt
+#0  gitlet::Repository::log () at .../Repository.cpp:42
+#1  main (argc=2, argv=...) at .../main.cpp:35
+(gdb) quit
+```
+
+只需要记住最关键的三步：`run <命令参数>` 让程序复现崩溃，`bt` 打印函数调用栈（一眼看出死在哪个文件第几行），`print <变量名>` 查看当前变量值，排查完输入 `quit` 退出。
 
 接下来请阅读 [04. Gitlet 架构设计指南](04-gitlet-architecture.md)，正式规划并动手实现 Gitlet。
