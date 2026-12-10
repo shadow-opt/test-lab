@@ -119,10 +119,14 @@ def test_part_b_git_rescue() -> list[str]:
         for marker in ("<<<<<<<", "=======", ">>>>>>>"):
             if marker in cfg_text:
                 errors.append(f"config.txt still contains conflict marker '{marker}'")
-        if "MODE=production" not in cfg_text:
-            errors.append("config.txt is missing 'MODE=production'")
-        if "SHIELD=enabled" not in cfg_text:
-            errors.append("config.txt is missing 'SHIELD=enabled'")
+        expected_lines = ["APP=gitlet-lab", "MODE=production", "SHIELD=enabled"]
+        actual_lines = [line.strip() for line in cfg_text.splitlines() if line.strip()]
+        if actual_lines != expected_lines:
+            errors.append(
+                "config.txt does not match expected resolved content\n"
+                f"  Expected lines: {expected_lines}\n"
+                f"  Actual lines:   {actual_lines}"
+            )
 
     # Check feature/shield is merged into main
     merge_check = run_cmd(["git", "merge-base", "--is-ancestor", "feature/shield", "main"], cwd=repo)

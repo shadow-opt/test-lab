@@ -178,7 +178,7 @@ SECRET_TOKEN:phoenix-42
 3. 位置参数。脚本里 `$0` 是脚本名，`$1`、`$2` 分别是传入的第一、第二个参数，`$#` 是参数个数。
 4. 退出码（Exit Status）。每个命令结束时都会返回一个整数给 Shell，放在特殊变量 `$?` 里：`0` 表示成功，非 `0` 表示失败或未匹配（比如 `grep` 一行都没找到时会返回 `1`）。在条件判断里可以直接写 `[ "$#" -ne 2 ]`（`-ne` 是 not equal，不等于）检查参数个数，再通过 `exit 1` 让脚本带着错误码提前退出。
 
-把前面的命令装进脚本，一个简洁清晰的 `collect.sh` 骨架只需要几行：
+把前面的命令装进脚本，一个简洁清晰的 `collect.sh` 骨架只需要十几行：
 
 ```bash
 #!/usr/bin/env bash
@@ -191,11 +191,20 @@ fi
 TARGET_DIR="$1"
 OUTPUT_FILE="$2"
 
-find "$TARGET_DIR" -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + 2>/dev/null \
+if [ ! -d "$TARGET_DIR" ]; then
+    echo "Target directory does not exist: $TARGET_DIR" >&2
+    exit 1
+fi
+
+find "$TARGET_DIR" -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + \
     | sort -u > "$OUTPUT_FILE"
 ```
 
-解释一下里面出现的几个符号：第一行 `#!/usr/bin/env bash` 叫 Shebang，告诉操作系统用 `PATH` 里找到的 `bash` 来运行这份文件；`>&2` 把错误用法提示送到编号 2 的标准错误流 `stderr`；最后两行之间用反斜杠 `\` 把一条长管道折成两行方便阅读（如果目录里一个 `.log` 都没有，`find ... | sort -u > "$OUTPUT_FILE"` 会正常生成一个空文件并以最后一段 `sort` 的退出码 `0` 结束）。
+解释一下里面的几处细节：第一行 `#!/usr/bin/env bash` 叫 Shebang，告诉操作系统用 `PATH` 里找到的 `bash` 来运行这份文件；`>&2` 把错误提示送到编号 2 的标准错误流 `stderr`；先用 `[ ! -d "$TARGET_DIR" ]` 检查目标目录是否存在，能避免拼错目录名时把已有输出文件误清空却还返回 `0`；最后两行之间用反斜杠 `\` 把一条长管道折成两行方便阅读。
+
+注意这里**刻意没有**加 `2>/dev/null`，也**没有**机械地开启 `set -e` 或 `set -o pipefail`：
+- 不加 `2>/dev/null`，是因为目录或文件存在真实读取错误时应该把报错留给终端，而不是静默吞掉。
+- `grep` 在“合法的 `.log` 文件里一行也没匹配到”时会返回退出码 `1`（这在本题里属于合法的无匹配结果，而不是脚本失败）；不加 `pipefail` 时，当目录为空或无匹配时，`find ... | sort -u > "$OUTPUT_FILE"` 会正常生成空输出文件并以 `sort` 的退出码 `0` 结束。
 
 写好脚本后，用 `chmod +x collect.sh` 给它加上可执行权限，就可以直接运行 `./collect.sh workspace/maze tokens.txt` 了。
 
@@ -280,16 +289,32 @@ references = map<string, string>   // 例如 "main" -> "4515d17a..."
 
 ![Git 的三个工作区域与命令流向](images/git-three-areas.svg)
 
+## 首次提交前的 Git 身份配置
+
+在创建任何 Commit 之前，Git 需要把“提交作者的名字和邮箱”写入 Commit 元数据（也就是前面伪代码里的 `author` 字段）。如果在新终端（包括刚装好的 `MSYS2 UCRT64`）里还没有配过身份，执行 `git commit` 会直接报错 `Author identity unknown`。
+
+动手之前先分清三个容易混淆的概念：
+
+1. **提交身份（`user.name` / `user.email`）**：只是记录在本地每个 Commit 里的署名信息，**不是** GitHub 登录账号，也不涉及密码、SSH 密钥或 Token（那些属于与远端服务器通信时的**远程认证**）。
+2. **仓库级配置（`--local`，默认）**：保存在当前仓库的 `.git/config` 中，只影响这一个仓库，优先级高于全局配置（会覆盖全局身份在该仓库中的继承）。
+3. **全局配置（`--global`）**：保存在当前终端的 `$HOME/.gitconfig` 中，对该终端下所有未单独配置身份的仓库生效。Windows 上如果你同时装有 Git for Windows 和 MSYS2，两者的 `$HOME` 默认不同，全局配置彼此独立。
+
+下面演练中我们会先在临时 `demo` 仓库里用**仓库级配置**写入练习身份（不会改动你的全局配置）；如果你希望以后在本终端新建的仓库默认使用自己的名字和邮箱，再自行运行 `git config --global user.name "Your Name"` 和 `git config --global user.email "you@example.com"` 即可。随时可以用 `git config --list --show-origin` 查看当前生效的配置来自哪份文件。
+
+> 提示：稍后做 Lab 0 时，初始化脚本也会仅为 `workspace/git_rescue` 这一个练习仓库设置仓库级匿名身份 `Student <student@cpp-gitlet.local>`，既不改动你的全局配置，也能避免在练习仓库里遗漏配置或泄露个人信息。
+
 ## 常用命令如何操作模型
 
-下面我们用一组连续的终端操作，把上面的图和日常命令一一对上号。
+下面是一组**可直接照着完整敲一遍**的连续终端操作，用来把上面的数据模型和日常命令一一对上号（示例输出里的提交哈希仅作示意，你本机生成的哈希会有所不同）。
 
-先初始化仓库并做第一次提交：
+先在一个临时目录初始化仓库、设置本仓库练习身份并做第一次提交：
 
 ```console
-$ mkdir demo && cd demo
+$ mkdir -p /tmp/git_demo && cd /tmp/git_demo
 $ git init -b main
-Initialized empty Git repository in .../demo/.git/
+Initialized empty Git repository in /tmp/git_demo/.git/
+$ git config user.name "Practice Student"
+$ git config user.email "student@example.local"
 $ echo "hello, git" > hello.txt
 $ git add hello.txt
 $ git status
@@ -321,9 +346,11 @@ $ git log --oneline --graph --all
 
 ### 分支、合并与冲突解决
 
-创建一个新分支 `feature/shield` 并切换过去：
+接着在同一个 `/tmp/git_demo` 仓库里准备一份 `config.txt`，再创建一个新分支 `feature/shield` 并切换过去：
 
 ```console
+$ printf "APP=gitlet-lab\nMODE=dev\n" > config.txt
+$ git add config.txt && git commit -m "Add base config"
 $ git branch feature/shield
 $ git switch feature/shield     # 旧版写法为 git checkout feature/shield
 Switched to branch 'feature/shield'
@@ -331,10 +358,20 @@ Switched to branch 'feature/shield'
 
 `git branch` 只是在当前提交上贴了一个新指针；`git switch` 把 `HEAD` 改指到目标分支，并把工作区文件换成目标分支快照里的版本。
 
-当 `main` 和 `feature/shield` 各自有了新提交，回到 `main` 执行 `git merge feature/shield` 时，Git 会先在图里找到两者的共同祖先（分叉点），再做三方合并。如果两个分支修改了同一个文件的同一块地方，Git 无法替你拍板，就会暂停合并并在文件里写入冲突标记：
+现在让 `feature/shield` 和 `main` 各自修改 `config.txt` 并提交，制造出两条分叉的历史：
 
 ```console
+$ printf "APP=gitlet-lab\nMODE=staging\nSHIELD=enabled\n" > config.txt
+$ git add config.txt && git commit -m "Enable shield on feature branch"
 $ git switch main
+Switched to branch 'main'
+$ printf "APP=gitlet-lab\nMODE=production\n" > config.txt
+$ git add config.txt && git commit -m "Switch mode to production"
+```
+
+此时 `main` 和 `feature/shield` 从共同祖先分叉，并且都改了 `config.txt` 的同一处。在 `main` 上执行 `git merge feature/shield` 时，Git 会先找到两者的共同祖先再做三方合并；由于两侧修改了同一位置，Git 无法替你拍板，就会暂停合并并在文件里写入冲突标记：
+
+```console
 $ git merge feature/shield
 Auto-merging config.txt
 CONFLICT (content): Merge conflict in config.txt
@@ -344,6 +381,7 @@ Automatic merge failed; fix conflicts and then commit the result.
 打开 `config.txt`，你会看到类似下面的内容：
 
 ```text
+APP=gitlet-lab
 <<<<<<< HEAD
 MODE=production
 =======
@@ -354,30 +392,32 @@ SHIELD=enabled
 
 `<<<<<<< HEAD` 到 `=======` 之间是当前分支（`main`）的版本，`=======` 到 `>>>>>>> feature/shield` 之间是被合并分支的版本。解决冲突的步骤很固定：
 
-1. 手动编辑 `config.txt`，留下你最终想要的内容，并把 `<<<<<<<`、`=======`、`>>>>>>>` 三行标记删干净。
+1. 手动编辑 `config.txt`，留下你最终想要的内容（例如保留 `APP=gitlet-lab`、`MODE=production`、`SHIELD=enabled`），并把 `<<<<<<<`、`=======`、`>>>>>>>` 三行标记删干净。
 2. 运行 `git add config.txt`，告诉 Git 这个文件的冲突已经解决。
 3. 运行 `git commit --no-edit`（直接使用 Git 生成的默认合并说明，避免弹出终端编辑器），生成一个同时拥有两个父提交的合并提交。
 
 ### 误用 `git reset --hard` 与用 `git reflog` 救回提交
 
-假设你在 `main` 上刚提交了一个包含 `treasure.txt` 的提交，随后手滑敲了 `git reset --hard HEAD~1`。这里 `HEAD~1` 表示当前提交的父提交（往前退 1 步，`HEAD~2` 则是退 2 步），`--hard` 表示硬重置——连带把暂存区和工作区文件也强制覆写回父提交的状态。此时 `git log` 里看不到刚才的提交了，`treasure.txt` 也不见了：
+继续在同一个仓库里体验一次“误删提交再救回”（也可以只阅读理解，稍后在 Lab 0 中实战）：先在 `main` 上提交一个包含 `treasure.txt` 的提交，再故意敲一次 `git reset --hard HEAD~1`。这里 `HEAD~1` 表示当前提交的父提交（往前退 1 步，`HEAD~2` 则是退 2 步），`--hard` 表示硬重置——连带把暂存区和工作区文件也强制覆写回父提交的状态。此时 `git log` 里看不到刚才的提交了，`treasure.txt` 也不见了：
 
 ```console
+$ echo "TREASURE_KEY=DEMO" > treasure.txt
+$ git add treasure.txt && git commit -m "Add secret treasure"
 $ git reset --hard HEAD~1
-HEAD is now at 7a1c2d0 Switch mode to production
+HEAD is now at 7a1c2d0 Merge branch 'feature/shield'
 $ ls
-config.txt
+config.txt  hello.txt
 ```
 
 回忆前面的数据模型：Commit 对象是不可变的！`git reset --hard HEAD~1` 只是把 `main` 指针往回挪了一格——刚才那个提交对象依然安静地躺在 `.git/objects` 里，只是没有分支指针再指向它，所以顺着 `HEAD` 往上找的 `git log` 看不到它。
 
-好在 Git 在本地悄悄记了一本“指针移动流水账”，叫 `reflog`：
+好在 Git 在本地悄悄记了一本“指针移动流水账”，叫 `reflog`（以下哈希为示意，请以你本机 `git reflog` 输出为准）：
 
 ```console
 $ git reflog
 7a1c2d0 (HEAD -> main) HEAD@{0}: reset: moving to HEAD~1
 9f4e8b1 HEAD@{1}: commit: Add secret treasure
-7a1c2d0 (HEAD -> main) HEAD@{2}: commit: Switch mode to production
+7a1c2d0 (HEAD -> main) HEAD@{2}: commit (merge): Merge branch 'feature/shield'
 ```
 
 ![git reset --hard 与 reflog 恢复提交示意图](images/git-reset-reflog.svg)

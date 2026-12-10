@@ -26,7 +26,7 @@
    - 除 `init` 外的所有命令，在未初始化的目录（不存在 `.gitlet/` 目录）执行时均应报错退出，且不得创建 `.gitlet/`。
    - 若参数缺失、命令名未知或参数个数不对，`src/main.cpp` 已直接向 `stderr` 报错并返回 `1`。
 4. 时间戳格式：统一使用 `utils::formatUtcTimestamp()` / `utils::currentUtcTimestamp()` 生成固定 UTC 时间字符串（如 `Thu Jan 01 00:00:00 1970 +0000`），避免本机时区影响输出格式。
-5. 文件名与提交信息：被追踪的文件名可能包含空格（如 `my file.txt`），提交信息（`<message>`）可能包含空格、`=` 或换行符。请确保纯文本序列化/反序列化不会因此错位。
+5. 文件名与提交信息：`<file name>` 必须是当前工作目录（CWD）下的裸文件名（不能包含 `/`、`\` 或写成 `./a.txt`、`sub/a.txt` 等路径形式）。被追踪的文件名可能包含空格（如 `my file.txt`），提交信息（`<message>`）可能包含空格、`=` 或换行符。请确保纯文本序列化/反序列化不会因此错位。
 
 ---
 
@@ -128,8 +128,9 @@ cat .gitlet/HEAD
 cat .gitlet/refs/heads/master
 ```
 
-阶段自测：
+阶段自测（先切回 `test-lab` 仓库根目录再运行）：
 ```bash
+cd -   # 或 cd /path/to/test-lab，确保当前位于仓库根目录
 python3 scripts/run_tests.py --lab gitlet --stage 1
 ```
 
@@ -158,10 +159,10 @@ python3 scripts/run_tests.py --lab gitlet --stage 1
 - 执行未追踪文件保护检查（同 `checkout <branch>`，中止时不改动任何文件与状态）。
 - 按目标 Commit 更新工作区文件并删除不在目标 Commit 中的原追踪文件，移动当前分支指针至该 Commit，清空暂存区。
 
-阶段自测（验证全部必做 Stage 0–2）：
+阶段自测（单独验证 Stage 2，或一次性验证全部必做 Stage 0–2）：
 ```bash
-python3 scripts/run_tests.py --lab gitlet --stage 2
-python3 scripts/run_tests.py --lab gitlet --stage core
+python3 scripts/run_tests.py --lab gitlet --stage 2     # 仅运行 Stage 2 测试
+python3 scripts/run_tests.py --lab gitlet --stage core  # 运行全部必做测试（Stage 0-2）
 ```
 
 ---

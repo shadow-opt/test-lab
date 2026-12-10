@@ -80,7 +80,7 @@ key=value
 实现 `Commit` 类（结构体）时参考以下三点设计思路：
 
 1. **成员变量**：`message`（`std::string`）、`timestamp`（`std::string`）、`parents`（`std::vector<std::string>`）和 `blobs`（`std::map<std::string, std::string>`，存 `filename -> blob_id`）。
-2. **序列化（定长哈希放前面）**：按固定顺序用 `std::ostringstream` 写出 `timestamp=`、每个 `parent=`、每个 `blob=<hash> <name>`，最后一行写 `message_begin\n` 再紧接原始 `message`。把 40 位不含空格的哈希写在文件名之前，读取时只需找第一个 `' '` 就能安全切出带空格的文件名。
+2. **序列化（定长哈希放前面）**：按固定顺序用 `std::ostringstream` 写出 `timestamp=`、每个 `parent=`、每个 `blob=<hash> <name>`，最后一行写 `message_begin\n` 再紧接原始 `message`（末尾不要额外补 `\n`，避免读回时多出一行空行）。把 40 位不含空格的哈希写在文件名之前，读取时只需找第一个 `' '` 就能安全切出带空格的文件名。
 3. **反序列化（`rdbuf()` 接管正文）**：用 `std::istringstream` 配合 `while (std::getline(iss, line))` 逐行解析头部，顺手去掉行尾可能存在的 `'\r'`。每行用 `line.rfind("blob=", 0) == 0` 等判断前缀（第二参数 `0` 表示只检查下标 0 处）；一旦读到 `line == "message_begin"`，写：
    ```cpp
    std::ostringstream msg;
@@ -90,7 +90,7 @@ key=value
    ```
    这样无论 `message` 里有多少换行符和 `=` 都不会解析错位。
 
-暂存区 `index` 同样可以用“哈希在前、文件名在后”的格式，例如每行写 `ADD <hash> <filename>` 或 `REM <filename>`。
+暂存区 `index` 同样可以用“哈希在前、文件名在后”的格式，例如每行写 `ADD <hash> <filename>` 或 `REM <filename>`（刚 `init` 完时 `index` 为空或不存在即表示暂存区为空；解析文件名时同样用 `find(' ')` + `substr`，不要用 `iss >>` 按空格拆词）。另外，读写 `HEAD` 和 `refs/heads/<branch>` 时记得去掉尾随 `\r` / `\n`，防止拼路径时混入换行符。
 
 写完 `init` 和 `log` 后立刻运行 Stage 0 自测：
 
@@ -129,10 +129,11 @@ $ python3 scripts/run_tests.py --lab gitlet --stage 0
 
 最后，`checkout <branch>` 更新 `HEAD`，`reset <commit_id>` 更新当前分支指针。还要注意：单文件检出（`checkout -- <file>` 和 `checkout <id> -- <file>`）只覆写目标文件到工作区，**不得**清空暂存区，也不移动 `HEAD`。
 
-### Commit ID、分支名校验与 `std::map`
+### Commit ID、分支名、文件名校验与 `std::map`
 
-- 本实验统一使用**完整 40 位十六进制 Commit ID**（`0-9`、`a-f`），验证存在性时写 `std::error_code ec; fs::is_regular_file(commitsDir() / id, ec)` 确认是普通文件。
-- 分支名使用单层简单名称（非空、非 `.` 或 `..`、不含 `/` 或 `\`），读取分支前同样用 `fs::is_regular_file` 检查。
+- 本实验统一使用**完整 40 位小写十六进制 Commit ID**（`0-9`、`a-f`），先校验长度与字符范围，再用 `std::error_code ec; fs::is_regular_file(commitsDir() / id, ec)` 确认对象文件存在。
+- 分支名使用单层简单名称（非空、非 `.` 或 `..`、不含 `/` 或 `\`）；检查已有分支是否存在时，建议与 `utils::plainFilenamesIn(headsDir())` 做精确字符串比对，避免在 Windows 大小写不敏感文件系统上把 `MASTER` 误认成 `master`。
+- 文件名参数 `<file name>` 只接受当前工作目录（CWD）下的裸文件名（非空、非 `.` / `..` / `.gitlet`，且不含 `/` 或 `\`），避免把 `./a.txt` 和 `a.txt` 当成两个不同的快照键。
 - `status` 的三个区块（Branches / Staged Files / Removed Files）要求按标准 ASCII 字典序输出，`Commit` 序列化也需要固定顺序。用 `std::map`、`std::set` 和 `utils::plainFilenamesIn()` 天然就是升序的。
 
 ---
@@ -170,7 +171,7 @@ Stage 3 的 `merge <branch>` 为选做部分，不影响必做阶段（Stage 0�
    std::string merged = "<<<<<<< HEAD\n" + curContent + "=======\n" +
                         givenContent + ">>>>>>>\n";
    ```
-   将 `merged` 存为新 Blob 并覆写工作区文件，同时标记 `conflict = true`。
+   将 `merged` 存为新 Blob、覆写工作区文件并更新新提交快照，同时标记 `conflict = true`。
 
 所有文件处理完毕后，创建包含双父提交 `{curId, givenId}`、信息为 `"Merged " + givenBranch + " into " + curBranch + "."` 的新提交，更新当前分支指针并清空暂存区；若发生过冲突，向 `stdout` 输出 `Encountered a merge conflict.`。
 

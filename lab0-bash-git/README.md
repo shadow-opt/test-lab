@@ -18,7 +18,9 @@ python3 starter/setup_lab0.py
 - `workspace/maze/`：用于 Part A（Bash 查找与排序去重）
 - `workspace/git_rescue/`：用于 Part B（Git 历史恢复与冲突合并）
 
-如果操作失误需要重置环境，可运行 `python3 starter/setup_lab0.py --force` 重新生成。
+说明：初始化脚本仅为 `workspace/git_rescue` 这个练习仓库写入了仓库级（`--local`）匿名提交身份（`Student <student@cpp-gitlet.local>`），不会修改你的全局 Git 配置，但会覆盖全局身份在该仓库中的继承；如需核对生效配置，可在仓库内运行 `git config --list --show-origin`。
+
+如果操作失误需要重置环境，可运行 `python3 starter/setup_lab0.py --force` 重新生成。**注意：`--force` 会删除整个 `workspace/` 目录并清空你在 `workspace/git_rescue` 中已做的全部进度**。
 
 ---
 

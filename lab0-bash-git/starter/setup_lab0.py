@@ -89,27 +89,72 @@ def generate_maze(maze_dir: Path, seed: int) -> list[str]:
     return token_list
 
 
+MARKER_FILE = ".lab0_workspace"
+MARKER_INCOMPLETE = "lab0-workspace: incomplete\n"
+MARKER_READY = "lab0-workspace: ready\n"
+
+
 def run_git(repo: Path, *args: str) -> None:
     env = os.environ.copy()
     env.setdefault("GIT_AUTHOR_NAME", "Lab0 Bot")
     env.setdefault("GIT_AUTHOR_EMAIL", "bot@cpp-gitlet.local")
     env.setdefault("GIT_COMMITTER_NAME", "Lab0 Bot")
     env.setdefault("GIT_COMMITTER_EMAIL", "bot@cpp-gitlet.local")
-    subprocess.run(
-        ["git", *args],
-        cwd=str(repo),
-        env=env,
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        res = subprocess.run(
+            ["git", *args],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except FileNotFoundError as exc:
+        raise RuntimeError(
+            "git executable not found in PATH. Please install Git (in MSYS2 UCRT64: pacman -S git) and retry."
+        ) from exc
+
+    if res.returncode != 0:
+        detail = res.stderr.strip() or res.stdout.strip() or "(no output)"
+        raise RuntimeError(f"git {' '.join(args)} failed (exit {res.returncode}): {detail}")
+
+
+def is_complete_workspace(path: Path) -> bool:
+    maze_ok = (path / "maze").is_dir()
+    git_ok = (path / "git_rescue" / ".git").is_dir()
+    marker = path / MARKER_FILE
+    if marker.is_file():
+        status = marker.read_text(encoding="utf-8", errors="replace").strip()
+        return status == MARKER_READY.strip() and maze_ok and git_ok
+    return maze_ok and git_ok
+
+
+def is_recognized_workspace(path: Path, default_dir: Path) -> bool:
+    if (path / MARKER_FILE).is_file():
+        return True
+    if path.resolve() == default_dir.resolve():
+        return True
+    return (path / "maze").is_dir() and (path / "git_rescue" / ".git").is_dir()
+
+
+def is_unsafe_delete_target(path: Path) -> bool:
+    target = path.resolve()
+    if target == target.parent:
+        return True
+    if target == Path.home().resolve() or target == Path.cwd().resolve():
+        return True
+    lab0_dir = Path(__file__).resolve().parent.parent
+    return target == lab0_dir or target in lab0_dir.parents
 
 
 def generate_git_rescue(repo_dir: Path) -> None:
     repo_dir.mkdir(parents=True, exist_ok=True)
     run_git(repo_dir, "init", "-b", "main")
+    # Explicit repo-local practice identity so commits in this sandbox do not modify global config.
     run_git(repo_dir, "config", "user.name", "Student")
     run_git(repo_dir, "config", "user.email", "student@cpp-gitlet.local")
+    run_git(repo_dir, "config", "commit.gpgsign", "false")
 
     # Initial commit on main
     (repo_dir / "config.txt").write_text("APP=gitlet-lab\nMODE=dev\n", encoding="utf-8", newline="\n")
@@ -143,32 +188,84 @@ def generate_git_rescue(repo_dir: Path) -> None:
 
 
 def main() -> int:
+    default_output_dir = Path(__file__).resolve().parent.parent / "workspace"
     parser = argparse.ArgumentParser(description="Setup Lab 0 workspace.")
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path(__file__).resolve().parent.parent / "workspace",
+        default=default_output_dir,
         help="Output workspace directory.",
     )
     parser.add_argument("--seed", type=int, default=42, help="Random seed for maze generation.")
-    parser.add_argument("--force", action="store_true", help="Overwrite existing workspace.")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Delete and regenerate an existing Lab 0 workspace (discards previous progress).",
+    )
     args = parser.parse_args()
 
     if args.output_dir.exists():
+        if not args.output_dir.is_dir():
+            print(f"[ERROR] Output path exists and is not a directory: {args.output_dir}", file=sys.stderr)
+            return 1
+
         if not args.force:
-            print(f"[INFO] Workspace already exists at {args.output_dir}. Use --force to reset.")
-            return 0
+            if is_complete_workspace(args.output_dir):
+                print(
+                    f"[INFO] Workspace already exists at {args.output_dir}. "
+                    "Use --force to reset (Warning: this deletes existing Lab 0 progress)."
+                )
+                return 0
+            print(
+                f"[ERROR] Found an incomplete or broken workspace at {args.output_dir}.",
+                file=sys.stderr,
+            )
+            print(
+                "        Check that it contains no personal files, then re-run with --force "
+                "(or remove the directory manually) to recreate it.",
+                file=sys.stderr,
+            )
+            return 1
+
+        if is_unsafe_delete_target(args.output_dir):
+            print(
+                f"[ERROR] Refusing to --force delete unsafe directory: {args.output_dir.resolve()}",
+                file=sys.stderr,
+            )
+            return 1
+        if not is_recognized_workspace(args.output_dir, default_output_dir):
+            print(
+                f"[ERROR] Refusing to --force delete unrecognized directory: {args.output_dir.resolve()}\n"
+                "        --force only overwrites a Lab 0 workspace (with .lab0_workspace or default workspace/).",
+                file=sys.stderr,
+            )
+            return 1
+
+        print(f"[WARN] Removing existing Lab 0 workspace (previous progress will be lost): {args.output_dir}")
         force_rmtree(args.output_dir)
 
     maze_dir = args.output_dir / "maze"
     git_dir = args.output_dir / "git_rescue"
 
-    generate_maze(maze_dir, args.seed)
-    generate_git_rescue(git_dir)
+    try:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        (args.output_dir / MARKER_FILE).write_text(MARKER_INCOMPLETE, encoding="utf-8", newline="\n")
+        generate_maze(maze_dir, args.seed)
+        generate_git_rescue(git_dir)
+        (args.output_dir / MARKER_FILE).write_text(MARKER_READY, encoding="utf-8", newline="\n")
+    except Exception as exc:
+        print(f"[ERROR] Failed to initialize Lab 0 workspace: {exc}", file=sys.stderr)
+        print(
+            f"        Partial files may remain at {args.output_dir}. "
+            "Fix the error above, then re-run with --force to regenerate.",
+            file=sys.stderr,
+        )
+        return 1
 
     print(f"[OK] Lab 0 workspace generated at: {args.output_dir}")
     print(f"     - Bash maze:   {maze_dir}")
     print(f"     - Git rescue:  {git_dir}")
+    print("     - Repo-local Git identity in git_rescue: Student <student@cpp-gitlet.local>")
     return 0
 
 

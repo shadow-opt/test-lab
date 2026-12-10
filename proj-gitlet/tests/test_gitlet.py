@@ -39,7 +39,7 @@ def run_ok(binary: Path, cwd: Path, *args: str) -> str:
 
 def run_fail(binary: Path, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
     res = exec_gitlet(binary, cwd, *args)
-    if res.returncode == 0 or res.returncode < 0:
+    if res.returncode == 0 or res.returncode < 0 or res.returncode >= 128:
         raise RuntimeError(
             f"expected normal non-zero exit for: gitlet {' '.join(args)}, got {res.returncode} (stdout={res.stdout!r})"
         )
