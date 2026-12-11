@@ -182,6 +182,8 @@ utils::sha1("hellp") -> "d4baaad7a68a379b1e133e0fea0603051b0124ca"
 
 ## 5. 手工运行、排查磁盘状态与 GDB 崩溃定位
 
+> 提示：本节的排查步骤供你在下一讲动手实现 Gitlet 后遇到测试失败或崩溃时回头查阅。当前骨架代码中的 `Repository.cpp` 仍为 `TODO` 占位，暂时无需运行这里的调试命令。
+
 当黑盒测试失败时，最快的定位方式是在课程仓库外部建一个空目录（例如 `/tmp/try_gitlet`，在 Windows `MSYS2 UCRT64` 中对应 `<MSYS2安装目录>\tmp\try_gitlet`；不要建在 `test-lab` 仓库里面，以免把临时 `.gitlet/` 混进源码目录），手工敲一遍对应命令，然后把隐藏的 `.gitlet/` 翻出来检查：
 
 ```console

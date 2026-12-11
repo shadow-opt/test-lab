@@ -40,7 +40,7 @@ SECRET_TOKEN:phoenix-42
 1. 接收两个位置参数：`$1` 为待扫描的目标目录路径，`$2` 为输出文件路径（两者路径均可能含空格）。
 2. 递归查找 `$1` 下所有以 `.log` 结尾的普通文件，筛选其中包含 `SECRET_TOKEN:` 的行（不要附加文件名前缀）。
 3. 将筛出的整行去重并按字典序排序（`sort -u`）后写入 `$2`。
-4. 当 `$1` 中没有任何 `.log` 文件，或 `.log` 文件中没有任何匹配 `SECRET_TOKEN:` 的行时，也必须正常创建空输出文件 `$2` 并以退出码 `0` 结束（按 [01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md) 中的 `find ... | sort -u > "$2"` 管道写法即可天然满足）。
+4. 当 `$1` 中没有任何 `.log` 文件，或 `.log` 文件中没有任何匹配 `SECRET_TOKEN:` 的行时，也必须正常创建空输出文件 `$2` 并以退出码 `0` 结束（按 [01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md) 中的 `find ... | sort -u > "$2"` 管道写法即可天然满足；注意若脚本开启了 `set -o pipefail`，无匹配时 `grep` 返回 `1` 会导致管道报错退出，需要显式处理如 `|| true`）。
 5. 赋予可执行权限，并对默认迷宫运行一次以生成 `lab0-bash-git/tokens.txt`：
    ```bash
    chmod +x collect.sh
@@ -89,7 +89,7 @@ git log --oneline --graph --all
 git reflog
 ```
 
-在 `workspace/git_rescue` 的 `main` 分支上完成以下操作：
+在 `workspace/git_rescue` 的 `main` 分支上完成以下操作（请保留原有历史提交如 `Initial commit`、`Switch mode to production` 及其提交说明完整，不要修改或重写已有历史说明）：
 1. 通过 `git reflog` 定位丢失的 `Add secret treasure` 提交，将其恢复到 `main` 分支历史中（例如使用 `git cherry-pick <commit_id>`），确保 `treasure.txt` 被正常追踪且内容完整。
 2. 在 `main` 分支上执行 `git merge feature/shield`，手动解决 `config.txt` 的冲突。删除所有冲突标记（`<<<<<<<`、`=======`、`>>>>>>>`）后，期望的 `config.txt` 完整内容为：
    ```text
@@ -111,5 +111,7 @@ git reflog
 ```bash
 python3 scripts/run_tests.py --lab lab0
 ```
+
+提交提示：由于 `workspace/git_rescue/` 是一个嵌套的独立 Git 仓库，直接在外层 `test-lab` 执行 `git add / git push` 不会把它的内部提交历史一起推送到远端；如需向助教提交 Lab 0 成果，请按课程提交方式打包整个 `test-lab`（或 `lab0-bash-git/`）目录，保留 `workspace/git_rescue/.git`。
 
 全部通过后，可以继续阅读 [02. 从 C 到现代 C++17 与轻量面向对象](../docs/02-cpp-from-c-and-oop.md)。

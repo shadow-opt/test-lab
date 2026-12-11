@@ -151,10 +151,12 @@ def is_unsafe_delete_target(path: Path) -> bool:
 def generate_git_rescue(repo_dir: Path) -> None:
     repo_dir.mkdir(parents=True, exist_ok=True)
     run_git(repo_dir, "init", "-b", "main")
-    # Explicit repo-local practice identity so commits in this sandbox do not modify global config.
+    # Explicit repo-local practice config so sandbox behavior is deterministic and never edits global config.
     run_git(repo_dir, "config", "user.name", "Student")
     run_git(repo_dir, "config", "user.email", "student@cpp-gitlet.local")
     run_git(repo_dir, "config", "commit.gpgsign", "false")
+    run_git(repo_dir, "config", "core.logAllRefUpdates", "true")
+    run_git(repo_dir, "config", "merge.ff", "true")
 
     # Initial commit on main
     (repo_dir / "config.txt").write_text("APP=gitlet-lab\nMODE=dev\n", encoding="utf-8", newline="\n")

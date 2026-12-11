@@ -178,7 +178,7 @@ python3 scripts/run_tests.py --lab gitlet --stage core  # 运行全部必做测�
    - 目标分支不存在。
    - 目标分支等于当前分支（试图与自身合并）。
 2. 计算分叉点（Split Point）：
-   - 在提交历史 DAG 中用 BFS 找出同时属于当前分支与目标分支的公共祖先（排除同时作为其他公共祖先之父提交的更老节点后），沿父链距离当前分支 HEAD 边数最少的一个。
+   - 在提交历史 DAG 中用 BFS 找出同时属于当前分支与目标分支的公共祖先（排除同时作为其他公共祖先之父提交的更老节点后），沿父链距离当前分支 HEAD 边数最少的一个（若存在多个等距的最新公共祖先，按 Commit ID 字典序最小者取确定结果即可）。
    - 若分叉点等于 `given`：向 `stdout` 输出 `Given branch is an ancestor of the current branch.` 并以退出码 `0` 结束。
    - 若分叉点等于 `current`：快进合并——按 `given` 的快照更新工作区（需先检查未追踪文件；若被未追踪文件阻挡则报错退出并保持原状），将当前分支指针推进到 `given`，清空暂存区，向 `stdout` 输出 `Current branch fast-forwarded.` 并以退出码 `0` 结束。
 3. 未追踪文件保护：

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -17,8 +18,18 @@ import setup_lab0  # noqa: E402
 CMD_TIMEOUT_SEC = 15
 
 
-def find_bash() -> str | None:
-    return shutil.which("bash")
+def find_bash() -> tuple[str | None, str | None]:
+    bash = shutil.which("bash")
+    if not bash:
+        return None, "bash executable not found in PATH"
+    if os.name == "nt":
+        norm = os.path.normcase(os.path.abspath(bash))
+        if norm.endswith(os.path.normcase(os.path.join("system32", "bash.exe"))):
+            return (
+                None,
+                f"Detected WSL launcher '{bash}'. On Windows, please run Lab 0 tests inside the MSYS2 UCRT64 terminal.",
+            )
+    return bash, None
 
 
 def run_cmd(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -39,9 +50,9 @@ def test_part_a_collect_script() -> list[str]:
     if not script.is_file():
         return ["collect.sh not found in lab0-bash-git/"]
 
-    bash = find_bash()
-    if not bash:
-        return ["bash executable not found in PATH"]
+    bash, bash_err = find_bash()
+    if bash_err or not bash:
+        return [bash_err or "bash executable not found in PATH"]
 
     # Compute expected tokens for seed=42
     with tempfile.TemporaryDirectory() as tmp:

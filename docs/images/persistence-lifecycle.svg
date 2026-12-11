@@ -37,21 +37,22 @@
   <text class="sub-red" x="127" y="213" text-anchor="middle">那只会写下临时堆地址</text>
 
   <!-- Disk file -->
-  <rect class="box-amber" x="305" y="68" width="210" height="148"/>
-  <text class="label" x="410" y="90" text-anchor="middle" font-weight="600">磁盘纯文本文件</text>
-  <text class="code-sm" x="410" y="108" text-anchor="middle">.gitlet/commits/&lt;id&gt;</text>
-  <rect fill="#ffffff" stroke="#d97706" x="316" y="118" width="188" height="86" rx="4"/>
-  <text class="code-sm" x="325" y="136">timestamp=Thu Jan 01 ...</text>
-  <text class="code-sm" x="325" y="153">blob=9f8e7d... wug.txt</text>
-  <text class="code-sm" x="325" y="170">message_begin</text>
-  <text class="code-sm" x="325" y="187">added wug</text>
+  <rect class="box-amber" x="305" y="64" width="210" height="156"/>
+  <text class="label" x="410" y="86" text-anchor="middle" font-weight="600">磁盘纯文本文件</text>
+  <text class="code-sm" x="410" y="104" text-anchor="middle">.gitlet/commits/&lt;id&gt;</text>
+  <rect fill="#ffffff" stroke="#d97706" x="316" y="114" width="188" height="96" rx="4"/>
+  <text class="code-sm" x="325" y="131">timestamp=Tue Mar 10 ...</text>
+  <text class="code-sm" x="325" y="147">parent=a1b2c3d4...</text>
+  <text class="code-sm" x="325" y="163">blob=9f8e7d... wug.txt</text>
+  <text class="code-sm" x="325" y="179">message_begin</text>
+  <text class="code-sm" x="325" y="195">added wug</text>
 
   <!-- Process 2 -->
   <rect class="box-green" x="585" y="54" width="215" height="175"/>
   <text class="label" x="692" y="76" text-anchor="middle" font-weight="600">进程 2：gitlet log</text>
   <rect fill="#ffffff" stroke="#16a34a" x="601" y="88" width="183" height="84" rx="6"/>
   <text class="code-sm" x="611" y="108">deserialize 还原:</text>
-  <text class="code-sm" xml:space="preserve" x="611" y="126">  timestamp = "Thu ..."</text>
+  <text class="code-sm" xml:space="preserve" x="611" y="126">  timestamp = "Tue ..."</text>
   <text class="code-sm" xml:space="preserve" x="611" y="144">  blobs["wug.txt"] = ...</text>
   <text class="code-sm" xml:space="preserve" x="611" y="162">  message   = "added wug"</text>
   <text class="sub" x="692" y="200" text-anchor="middle">沿父提交 ID 逐个读回</text>

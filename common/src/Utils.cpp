@@ -173,6 +173,8 @@ void writeContents(const std::filesystem::path& path, const std::string& content
         throw std::runtime_error("Failed to open file for writing: " + path.string());
     }
     ofs.write(content.data(), static_cast<std::streamsize>(content.size()));
+    ofs.flush();
+    ofs.close();
     if (!ofs) {
         throw std::runtime_error("Failed to write contents to file: " + path.string());
     }
