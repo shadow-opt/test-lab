@@ -1,6 +1,6 @@
 # 02. 从 C 到 C++17 · 背包和竞技场
 
-Lab 1 有三个源文件。写 `Inventory.cpp` 时，你要按名称查找物品。写 `Entity.cpp` 时，战士和哥布林要用不同的规则计算伤害。到了 `Arena.cpp`，你还要让两种角色在同一个容器里参加比赛。
+Lab 1 有三个源文件需要你补全。写 `Inventory.cpp` 时，你要按名称查找物品。写 `Entity.cpp` 时，战士和哥布林要用不同的规则计算伤害。到了 `Arena.cpp`，你还要让两种角色在同一个容器里参加比赛。
 
 如果你熟悉 C 的结构体、函数和指针，可以从下面的例子开始。第 1、2 节足够你先试着写背包。写到角色和竞技场时，再回来看继承和所有权。
 
@@ -110,15 +110,17 @@ C++ 的引用 `T&` 为已有对象起了另一个名字。定义时就要绑定�
 
 ### `std::string`、`std::vector`、`std::map` 与 `std::set`
 
-在 `Entity::describe` 中，你要把角色名和两个整数拼成一行。可以用 `std::ostringstream` 把各部分依次写入内存，再用 `str()` 取出结果。下面假设 `role` 和 `name` 是两个字符串变量。
+在 `Entity::describe` 中，`role()` 和 `name()` 给出职业和名字，`hp()` 和 `maxHp()` 给出当前生命值和上限。怎样把这些不同类型的值拼成一行？先看一个只显示血量的例子。
 
 ```cpp
 #include <sstream>
 #include <string>
 
-std::ostringstream oss;   // 用 << 把不同类型依次写入内存字符串流，类似动态版 sprintf
-oss << role << " " << name << " (HP: " << 80 << "/" << 80 << ")";
-std::string desc = oss.str();
+int current = 55;
+int maximum = 60;
+std::ostringstream oss;
+oss << "HP: " << current << "/" << maximum;
+std::string desc = oss.str();  // "HP: 55/60"
 ```
 
 `std::cout`（需要 `#include <iostream>`）也是类似的流对象，区别在于它把 `<<` 写入的内容打印到终端屏幕。`std::string` 最常用的几个成员函数是 `empty()`（是否为空）、`size()`（字节数）、`substr(pos, len)`（截取子串）和 `find(sub)`（查找子串位置，找不到时返回 `std::string::npos`）。
@@ -249,9 +251,9 @@ allTalk(copy);       // tweet
 #include <vector>
 
 std::vector<std::unique_ptr<Entity>> fighters;
-fighters.push_back(std::make_unique<Warrior>("Arthur", 80, 15, 4));
+fighters.push_back(std::make_unique<Warrior>("Arthur", 60, 14, 4));
 
-std::unique_ptr<Entity> goblin = std::make_unique<Goblin>("Grik", 40, 9);
+std::unique_ptr<Entity> goblin = std::make_unique<Goblin>("Grik", 45, 9);
 // fighters.push_back(goblin);             // 编译错误：unique_ptr 禁止拷贝，防止双重释放
 fighters.push_back(std::move(goblin));     // 正确：把所有权转移给 fighters，goblin 变为 nullptr
 ```

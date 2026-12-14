@@ -29,7 +29,12 @@ SECRET_TOKEN:amber-beacon-17
 SECRET_TOKEN:silver-falcon-23
 ```
 
-你要留下包含 `SECRET_TOKEN:` 的整行。相同的线索只保留一次，按字典序排列。这一组日志的输出应该是
+你要留下包含 `SECRET_TOKEN:` 的整行。相同的线索只保留一次，按字典序排列。这一组日志应该输出两行。
+
+```text
+SECRET_TOKEN:amber-beacon-17
+SECRET_TOKEN:silver-falcon-23
+```
 
 在 `lab0-bash-git/` 中新建脚本 `collect.sh`。它接受两个参数，例如 `./collect.sh "my logs" "my tokens.txt"`。
 
@@ -51,10 +56,18 @@ cat tokens.txt
 
 有人在 `main` 上提交了 `treasure.txt`，提交说明里有 `Add secret treasure`。后来执行了一次 `git reset --hard HEAD~1`，现在从 `main` 往回查已经看不到它了。另一个分支 `feature/shield` 也有一项要合进来的修改。
 
-先确认自己进入了练习仓库。比较下面最后两条命令的输出，看看哪一条还能找到那次提交。
+从 `lab0-bash-git/` 进入练习仓库。先单独运行下面这行，确认输出的路径以 `workspace/git_rescue` 结尾。
 
 ```bash
-cd workspace/git_rescue && git status
+cd workspace/git_rescue && git rev-parse --show-toplevel
+```
+
+> ⚠️ **目录不对就先停下。** 如果上一步失败，或输出的是外层课程目录，先用 `pwd` 确认位置。下面的恢复和合并都只在练习仓库里做。
+
+确认当前分支是 `main`，再比较最后两条命令的输出。哪一条还能找到那次提交？
+
+```bash
+git status
 git log --oneline --graph --all
 git reflog
 ```

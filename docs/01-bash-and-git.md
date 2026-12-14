@@ -427,4 +427,4 @@ $ git reflog
 
 另一种做法是把分支直接移回原来的提交。`git reset --hard 9f4e8b1` 会同时覆盖暂存区和工作区，还可能让后来做的提交从分支历史中消失。**本练习用前一种方法即可。**
 
-请先切回自己的 `test-lab` 课程根目录，再打开 [lab0-bash-git/README.md](../lab0-bash-git/README.md) 动手完成 Lab 0。
+结束临时仓库的练习后，请回到课程仓库的 `test-lab/lab0-bash-git/` 目录。用 `pwd` 确认位置，再按 [Lab 0 的 Part B](../lab0-bash-git/README.md) 进入 `workspace/git_rescue/`。

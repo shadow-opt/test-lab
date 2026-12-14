@@ -4,6 +4,8 @@
 
 以下命令都从**外层 `test-lab` 根目录**开始。运行 `ls` 应该能同时看到 `lab0-bash-git/`、`lab1-cpp-oop/`、`proj-gitlet/` 和 `scripts/`。
 
+Windows 下，如果平时用 Git Bash 推送，请在 Git Bash 里设置远端、提交和推送，在 `MSYS2 UCRT64` 里运行 `python3` 自测和导出历史。两个终端都进入同一份课程目录。如果你在 UCRT64 里就能推送，全程用它即可。
+
 ## 1. 确认推送到自己的仓库
 
 在 GitHub 上创建自己的空仓库，先不要勾选初始化 README、许可证或 .gitignore。仓库可见性和助教账号按招新通知执行，使用私有仓库时记得给助教读取权限。已有自己的仓库可以直接用。第一次使用 SSH 请先看[环境配置第 6 节](00-setup.md)。
@@ -38,7 +40,10 @@ python3 lab0-bash-git/starter/lab0_history.py &&
 git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt lab0-bash-git/git_rescue.bundle
 ```
 
-只完成 Part A 时，运行 `git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt` 即可。只完成 Part B 时，运行上面的导出脚本，然后只暂存 `lab0-bash-git/git_rescue.bundle`。不要把 `workspace/` 或备份目录加入外层仓库。
+如果只交一部分，按下面对应的方式暂存。不要把 `workspace/` 或备份目录加入外层仓库。
+
+- **只交 Part A** 时，运行 `git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt` 即可，无需导出历史。
+- **只交 Part B** 时，先运行 `python3 lab0-bash-git/starter/lab0_history.py`。导出成功后，运行 `git add -- lab0-bash-git/git_rescue.bundle`。
 
 ### 选择源文件，核对提交清单
 
@@ -97,6 +102,8 @@ git ls-remote submission refs/heads/main
 
 只完成部分任务时，可以把 `--lab all` 换成 `--lab lab0`、`--lab lab1` 或 `--lab gitlet --stage 0` 等选项。
 
-检查 Lab 0 时，新克隆里没有 `workspace/` 是正常的。**不要先初始化 Lab 0**。自测会从 bundle 临时还原历史。如果提示缺少 bundle，回到原来的目录重新导出、提交并推送。核对结束后可在文件管理器里确认路径并移走临时副本。
+`--lab lab0` 会同时检查 Part A 和 Part B。只交其中一部分时，另一部分会显示 `FAIL`，请分别查看两项结果。
+
+新克隆里没有 `workspace/` 是正常的。**不要先初始化 Lab 0**。自测会从 `git_rescue.bundle` 临时还原 Part B 的历史。如果你交了 Part B 却收到缺少该文件的提示，回到原来的目录重新导出、提交并推送。核对结束后可在文件管理器里确认路径并移走临时副本。
 
 按招新通知提供自己的 GitHub 仓库链接。建议同时注明分支和对应的提交 ID，方便助教核对版本。
