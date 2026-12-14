@@ -1,6 +1,8 @@
 # 05. 把自己的实现提交到 GitHub
 
-请在外层 `test-lab` 目录操作。这里能同时看到 `lab0-bash-git/`、`lab1-cpp-oop/`、`proj-gitlet/` 和 `scripts/`。可以分阶段推送，暂时没做的部分跳过即可。
+提交完成后，助教应当能从你的 GitHub 仓库取得实现、编译程序，并查看 Lab 0 的练习历史。你可以分几次推送，暂时没做的部分先跳过。
+
+以下命令都从**外层 `test-lab` 根目录**开始。运行 `ls` 应该能同时看到 `lab0-bash-git/`、`lab1-cpp-oop/`、`proj-gitlet/` 和 `scripts/`。
 
 ## 1. 确认推送到自己的仓库
 
@@ -22,7 +24,13 @@ git remote get-url --push submission
 
 ## 2. 导出 Lab 0 并选择需要提交的文件
 
-外层仓库无法自动收进内层 `workspace/git_rescue/.git` 的提交历史。每次完成或修改 Part B 后，先在练习仓库中提交更改、回到 `main`，再回到外层根目录运行以下命令。
+### Lab 0 要多交一份历史
+
+`workspace/git_rescue` 是一个独立的 Git 仓库。只推送外层代码，助教看不到你怎样找回提交、合并分支。为此，课程提供了一个脚本，把两条分支的历史导出成一个可以随作业一起提交的文件。
+
+> ⚠️ **再次导出会覆盖 `git_rescue.bundle`。** 它保存 `main` 和 `feature/shield` 两个分支及其可达提交，包括署名和历史文件。练习仓库只放题目文件。尚未提交的修改、个人 Git 配置和 reflog 不会随文件导出。
+
+每次修改 Part B 后，先在练习仓库里完成提交，确认当前分支为 `main`。回到外层根目录后，若两部分都已完成，运行以下命令。`&&` 保证导出成功后才会暂存文件。
 
 ```bash
 python3 scripts/run_tests.py --lab lab0
@@ -30,9 +38,9 @@ python3 lab0-bash-git/starter/lab0_history.py &&
 git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt lab0-bash-git/git_rescue.bundle
 ```
 
-> ⚠️ **导出会更新交卷文件。** 确认导出成功再暂存。`git_rescue.bundle` 保存 `main` 和 `feature/shield` 两个分支及其可达提交，包含提交署名和历史文件。它不包含未提交修改、个人 Git 配置或 reflog。练习仓库只放题目文件，不要放入个人资料。若重新做了 Part B，记得重新导出和提交。
+只完成 Part A 时，运行 `git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt` 即可。只完成 Part B 时，运行上面的导出脚本，然后只暂存 `lab0-bash-git/git_rescue.bundle`。不要把 `workspace/` 或备份目录加入外层仓库。
 
-只完成 Part A 时可以直接运行 `git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt`。只完成 Part B 则仅导出并暂存 `lab0-bash-git/git_rescue.bundle`。不要把 `workspace/` 或备份目录加入外层仓库。
+### 选择源文件，核对提交清单
 
 Lab 1 和 Gitlet 按实际进度选择对应的行。Gitlet 拆分模块时请一并提交新源文件、头文件和相应的 CMake 配置。
 
@@ -53,13 +61,15 @@ git rev-parse HEAD
 git ls-remote submission refs/heads/main
 ```
 
-如果已经提交过且没有新改动，单独运行 `git push submission HEAD:main`。最后两行输出的提交 ID 应相同。在 GitHub 打开自己的 `main` 分支，再核对实现文件和已完成部分。
+如果已经提交过且没有新改动，单独运行 `git push submission HEAD:main`。`git rev-parse HEAD` 显示本地提交 ID，`git ls-remote` 输出的第一列是远端提交 ID。两者应该相同。在 GitHub 打开自己的 `main` 分支，再核对实现文件和已完成部分。
 
 > ⚠️ **推送被拒绝时先停下。** 检查远端地址、账号和远端已有提交。不要强制推送覆盖已有历史。`git commit` 只保存在本机，推送失败时助教还看不到这次修改。
 
 ## 4. 按助教看到的版本检查
 
-用下面整段命令在新临时目录中克隆刚推送的版本。括号内任一步失败就停止，不会切换原终端的工作目录。Windows 请在已配置推送的终端克隆，编译与测试使用 MSYS2 UCRT64。如果两个终端不同，在原终端只执行克隆，再到 UCRT64 打开克隆目录运行自测。
+自己的目录里可能留着忘记提交的头文件或上次编译的结果。最直接的检查办法是重新克隆一份，在新目录里运行测试。
+
+**推送和编译用同一个 Bash 终端时**，可以整段执行下面的命令。括号内任一步失败就停止，结束后仍在原目录。
 
 ```bash
 (
@@ -73,6 +83,20 @@ git ls-remote submission refs/heads/main
 )
 ```
 
-部分完成时可以把最后一行改成对应的 `--lab lab0`、`--lab lab1` 或 `--lab gitlet --stage 0` 等命令。新克隆里没有 `workspace/` 是正常的，**不要先初始化 Lab 0**。自测会从 bundle 临时还原历史。如果提示缺少 bundle，回到原来的目录重新导出、提交并推送。核对结束后可在文件管理器里确认路径并移走临时副本。
+**在 Git Bash 推送、在 UCRT64 编译时**，先在 Git Bash 里执行下方这组命令。复制输出的 Windows 路径，在 UCRT64 里用 `cd "替换为输出的路径"` 进入新目录，再运行 `python3 scripts/run_tests.py --lab all`。
+
+```bash
+(
+  set -e
+  url=$(git remote get-url submission)
+  check_dir=$(mktemp -d)
+  git clone --branch main --single-branch "$url" "$check_dir/test-lab"
+  cygpath -m "$check_dir/test-lab"
+)
+```
+
+只完成部分任务时，可以把 `--lab all` 换成 `--lab lab0`、`--lab lab1` 或 `--lab gitlet --stage 0` 等选项。
+
+检查 Lab 0 时，新克隆里没有 `workspace/` 是正常的。**不要先初始化 Lab 0**。自测会从 bundle 临时还原历史。如果提示缺少 bundle，回到原来的目录重新导出、提交并推送。核对结束后可在文件管理器里确认路径并移走临时副本。
 
 按招新通知提供自己的 GitHub 仓库链接。建议同时注明分支和对应的提交 ID，方便助教核对版本。

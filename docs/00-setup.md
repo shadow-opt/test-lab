@@ -1,29 +1,25 @@
 # 00. 配置你的开发环境
 
-在动手做 Lab 0 之前，我们需要先把电脑上的基础工具配好。这套实验不依赖任何外部 C++ 第三方库（不需要装 Boost、OpenSSL 之类的大包），请准备下列四项工具，以及 Bash、find、grep 和 sort。上传成果还需要一个 GitHub 账号。
+如果电脑上已经有开发环境，可以先看第 3 节核对版本，再按第 4 节试编译。已经能向自己的 GitHub 仓库推送的同学，也可以跳过第 6 节的重复配置。
 
-- 一个支持 C++17 的编译器（GCC 9+ 或 Clang 10+）
+本课程用 Bash、find、grep、sort 和以下工具。交卷还需要一个 GitHub 账号。项目不依赖第三方 C++ 库。
+
+- 支持 C++17 的编译器（GCC 9+ 或 Clang 10+）
 - CMake 3.16 或更高版本
 - Git 2.28 或更高版本
 - Python 3.10 或更高版本
 
-你可以按下面的步骤完成对应操作系统的安装，然后照着第 4 节做一次试运行。如果中途卡在某个环境报错上，直接看第 5 节的排查说明。
+## 1. 选择编辑器
 
----
+用你习惯的编辑器打开整个 `test-lab` 目录。如果还没选好，可以用 [Visual Studio Code](https://code.visualstudio.com/)，按需安装 `C/C++` 扩展。Linux 下也可以用 `CMake Tools`。
 
-## 1. 选择一个代码编辑器
+Windows 下，以下步骤把编辑和编译分开。你可以在 VS Code 里改文件，在 `MSYS2 UCRT64` 窗口中编译和自测。VS Code 默认打开的 PowerShell 可能找不到这里安装的工具。遇到头文件标红时，先看看 UCRT64 中的编译结果。
 
-写代码和在终端里编译测试是分开的，你可以用任何顺手的文本编辑器。如果还没有固定习惯，推荐安装 [Visual Studio Code](https://code.visualstudio.com/)，按需装上 `C/C++` 扩展；Linux 用户还可以顺手装上 `CMake Tools`（Windows 用户采用下文的 `MSYS2 UCRT64` 独立终端编译，**无需**安装 `CMake Tools`，若编辑器里偶发头文件波浪线，不影响在 `MSYS2 UCRT64` 中正常编译）。
-
-之后做实验时，直接用 VS Code 打开 `test-lab` 整个根目录即可。当然，如果你更习惯 Vim、CLion 或其他编辑器，完全可以继续用。
-
----
-
-## 2. 安装工具链
+## 2. 安装工具
 
 ### Windows（使用 MSYS2）
 
-Windows 上为了尽量减少下载体积，同时避免装好几个软件还要手动配置环境变量，本课程统一使用 MSYS2：只要装这一个工具，就可以在同一个终端里把 Bash、Git、`g++`、CMake 和 Python 一次性配齐。
+MSYS2 提供 Bash 和包管理器 `pacman`。下面用它安装整套工具。
 
 1. 前往 [msys2.org](https://www.msys2.org/) 下载安装 MSYS2（安装路径建议保留默认的 `C:\msys64`）。
 2. 安装完成后，在开始菜单里会多出几个名字相近的快捷方式。本课程全程只使用 **`MSYS2 UCRT64`**（注意看名字里的 `UCRT64`，不要点成 `MSYS` 或 `MINGW64`）。
@@ -38,22 +34,22 @@ Windows 上为了尽量减少下载体积，同时避免装好几个软件还要
    ```
    不用另外安装官网 Python，也不用手动去改 Windows 的环境变量 `PATH`。
 
-平时做实验时，你只需要在 VS Code 里编辑代码，切到 `MSYS2 UCRT64` 窗口里敲全部实验命令（注意 VS Code 默认集成终端通常是 PowerShell，里面找不到未加入 Windows `PATH` 的 MSYS2 编译工具）。顺便记一条小习惯：在 MSYS2 终端里访问 Windows 磁盘时，盘符写成小写斜杠路径，例如 Windows 下的 `D:\courses\test-lab`，在 MSYS2 终端里对应 `cd /d/courses/test-lab`。
+在 UCRT64 里，`D:\courses\test-lab` 写成 `/d/courses/test-lab`。例如要进入这个目录，输入 `cd /d/courses/test-lab`。
 
-#### 常见疑问：Git for Windows、Git Bash、MSYS2、UCRT64 与 PowerShell 有什么区别？
+#### 已经装过 Git for Windows 怎么办
 
-| 名称 | 它是什么 | 在本课程中的角色 |
-| :--- | :--- | :--- |
-| **PowerShell** | Windows 自带的命令行外壳 | 不用于跑本课程 Bash 脚本与编译命令（除非另行配置） |
-| **Git for Windows / Git Bash** | 单独安装的 Windows 版 Git 及附带的精简 Bash 终端 | 仅含 Git 与基础命令行工具，不含 `g++` / `cmake` / `python3` |
-| **MSYS2** | Windows 上的类 Unix 环境与 `pacman` 包管理套件 | 提供完整的课程工具链安装与隔离环境 |
-| **MSYS2 UCRT64** | MSYS2 中基于 Windows 现代运行库（UCRT）的子环境 | **本课程 Windows 统一使用的终端** |
+可以继续用原来的 Git Bash 或 VS Code 推送代码。Git Bash 提供 Git 和常用的命令行工具，编译时还需要 `g++`、CMake 等工具。按本讲安装后，请在 UCRT64 里运行编译和自测命令。
 
-**如果你的电脑以前已经装过 Git for Windows：**
-- 两套工具默认互相独立，**可以安全共存**，安装 MSYS2 的 `git` 不会修改 Windows 全局 `PATH`，也不会覆盖原有 Git for Windows 配置；不要手动拼接两套工具的内部 `PATH`。
-- 默认配置目录不同：Git for Windows 的全局配置在 `C:\Users\<用户名>\.gitconfig` 并自带 Windows 凭据管理器（GCM）；而 MSYS2 默认把 `$HOME` 放在 `C:\msys64\home\<用户名>`，因此在 MSYS2 里首次做 Git 提交前看不到原有 `.gitconfig`、SSH 密钥和凭据管理器。
-- 编译和自测在本地完成。**交卷需要把实现上传到 GitHub**。已经在 Git Bash 或 VS Code 中配置好推送的同学可继续使用原环境，编译与运行测试仍在 MSYS2 UCRT64 中进行。
-- 随时可以在 `MSYS2 UCRT64` 里用 `which git`、`which python3` 和 `git config --list --show-origin` 查看当前实际调用的是哪一套工具、读取了哪份配置文件（在 PowerShell 里则用 `where.exe git`）。
+Git for Windows 和 MSYS2 可以共存，不要手动混用两套工具的 `PATH`。两边的主目录通常不同。前者的 Git 全局配置一般在 `C:\Users\<用户名>\.gitconfig`，后者的 `$HOME` 默认在 MSYS2 安装目录下的 `home/<用户名>`。如果换了终端后找不到原来的 Git 署名或 SSH 密钥，可以先检查当前终端用的是哪份配置。
+
+```bash
+echo "$HOME"
+which git
+which python3
+git config --list --show-origin
+```
+
+在 PowerShell 里可以用 `where.exe git` 查找 Git。无需为了交卷把密钥复制到另一个主目录。
 
 ### Linux（Ubuntu / Debian）
 
@@ -64,13 +60,11 @@ sudo apt update
 sudo apt install -y build-essential cmake git python3
 ```
 
-其中 `build-essential` 包含 `gcc`、`g++` 和 `make`。Ubuntu 22.04 默认自带 Python 3.10，Ubuntu 24.04 自带 Python 3.12，一般不需要额外折腾。
-
----
+`build-essential` 包含 `gcc`、`g++` 和 `make`。如果已经装好这些工具，直接检查版本即可。
 
 ## 3. 检查安装是否生效
 
-打开你的终端（Windows 请打开 `MSYS2 UCRT64`），逐条运行下面四条命令，核对输出的版本号：
+打开做实验用的终端，逐条运行以下命令。以 `$` 开头的行是要输入的命令，`$` 本身不用输入。使用 Clang 的同学把第一条换成 `clang++ --version`。
 
 ```console
 $ g++ --version
@@ -84,9 +78,7 @@ $ python3 --version
 Python 3.12.8
 ```
 
-具体小版本号不必和示例完全一致，满足开头要求的最低版本（GCC 9+ / CMake 3.16+ / Git 2.28+ / Python 3.10+）即可。如果其中某条提示 `command not found`，不要继续往下走，先看第 5 节排查环境。
-
----
+版本不必和示例完全一致，达到本讲开头列出的最低版本即可。出现 `command not found` 时，先看第 5 节。
 
 ## 4. 取得课程代码并试运行
 
@@ -96,9 +88,9 @@ Python 3.12.8
 git clone https://github.com/shadow-opt/test-lab.git test-lab && cd test-lab && git status
 ```
 
-> **注意**　如果克隆或切换目录失败，请先停下。确认 `pwd` 显示课程目录，并且能看到 `CMakeLists.txt`、`scripts/` 和三个实验目录，再继续。后面以 `$` 开头的示例中，`$` 是终端提示符，无需输入。
+> **克隆或切换目录失败时先停下。** 用 `pwd` 和 `ls` 确认你在课程根目录。这里应该能看到 `CMakeLists.txt`、`scripts/` 和三个实验目录。
 
-确认工具版本都没问题后，我们用本课程仓库实际跑一遍编译，确保整套流程已经通畅。在刚进入的 `test-lab` 根目录依次执行两条命令。
+先试编译课程提供的代码。第一条命令让 CMake 从当前目录（`-S .`）读取项目配置，把生成的文件放进 `build/`（`-B build`）。第二条命令才开始编译。
 
 ```console
 $ cmake -S . -B build
@@ -113,11 +105,9 @@ $ cmake --build build
 [13/13] Linking CXX executable proj-gitlet/gitlet.exe
 ```
 
-说明：Windows 的 `MSYS2 UCRT64` 里，`cmake` 默认使用前面安装的 `Ninja` 生成器，因此编译进度显示为 `[1/13]` 这样的分数形式，产物后缀是 `.exe`；Linux 下默认使用 `Make`，进度会显示为 `[ 10%] ... [100%] Built target gitlet`，两者都是正常输出。
+Windows 上使用 Ninja 时，进度通常显示为 `[1/13]`，生成的程序带 `.exe` 后缀。Linux 上使用 Make 时，进度一般显示为百分比。还没开始写作业时，这一步也应该能成功。
 
-为什么分两步？第一步 `cmake -S . -B build` 是配置阶段：`-S .` 指定源码根目录是当前目录（`.` 表示当前目录），`-B build` 指定把构建配置和编译产物都放进 `build/` 文件夹里，不弄乱源码目录。第二步 `cmake --build build` 才真正调用本机编译器把所有实验程序编译出来。
-
-哪怕你还没写一行作业代码，仓库里提供的骨架代码也应该能顺利通过编译。接着试着跑一次 Lab 1 的本地自测脚本：
+接着运行 Lab 1 的公开测试。
 
 ```console
 $ python3 scripts/run_tests.py --lab lab1
@@ -128,15 +118,21 @@ $ python3 scripts/run_tests.py --lab lab1
   [ FAIL  ] Lab 1: C++ Core & OOP
 ```
 
-看到 `[FAIL]` 不要紧张——因为你还没开始写 Lab 1 的代码，测试失败正是预期之中的。能看到这一屏输出，说明你的编译器、CMake、可执行程序和 Python 测试入口已经全部打通，随时可以开始上课了。
-
----
+如果你看到了具体测试名和 `[FAIL]`，说明测试程序已经运行了。此时 `Warrior` 等类还有待实现的方法，测试失败符合预期。如果在编译或启动程序时就报错，请先解决环境问题。
 
 ## 5. 常见环境问题
 
-- 提示 `command not found`：Windows 用户请确认打开的是开始菜单里的 `MSYS2 UCRT64`（如果误开了 `MSYS`，里面找不到刚才安装的 `ucrt64` 工具）；Linux 用户请确认依赖安装成功并重新打开终端。
-- Windows 下编写 Bash 脚本报 `$'\r': command not found`：Windows 编辑器新建文件默认可能使用 `CRLF`（`\r\n`）保存，Bash 会把行尾多余的 `\r` 当成命令字符。在 VS Code 窗口右下角把换行符从 `CRLF` 切换成 `LF` 后重新保存即可。
-- Windows 误选 Visual Studio、找不到构建工具或缓存目录不符时，用 `which cmake` 检查是否为 `/ucrt64/bin/cmake`。先确认在课程根目录，再选择一个**尚不存在**的目录试编译，例如 `cmake -S . -B build/check -G Ninja && cmake --build build/check`。脚本自测使用 `build/lab1/` 和 `build/gitlet/` 独立缓存，单独测试不要求另一个项目也能配置成功。
+**找不到命令（`command not found`）**　Windows 下先看开始菜单中打开的是不是 `MSYS2 UCRT64`。名字相近的 `MSYS` 可能找不到刚安装的编译器。Linux 下请确认依赖已安装，再重新打开终端。
+
+**Bash 报 `$'\r': command not found`**　Windows 编辑器可能用 `CRLF` 保存了脚本，Bash 会把行尾多出的 `\r` 当成命令的一部分。在 VS Code 右下角把 `CRLF` 切换成 `LF`，重新保存。
+
+**CMake 选了 Visual Studio、找不到构建工具或提示缓存目录不匹配**　Windows 下用 `which cmake` 检查是否为 `/ucrt64/bin/cmake`。确认在课程根目录后，选择一个尚不存在的目录试编译。例如 `build/check` 还不存在时，可以运行
+
+```bash
+cmake -S . -B build/check -G Ninja && cmake --build build/check
+```
+
+自测脚本分别使用 `build/lab1/` 和 `build/gitlet/`。单独测试其中一个项目时，另一个项目的构建错误不会影响它。
 
 > ⚠️ **清理构建目录前先核对路径。** 如果旧缓存仍有问题，关闭正在运行的程序，用文件管理器把对应的旧构建目录改名保留，再重新配置。直接递归删除会连同误放的源码一起删除。
 
@@ -144,7 +140,7 @@ $ python3 scripts/run_tests.py --lab lab1
 
 ## 6. 准备 GitHub 交卷与 SSH
 
-> 💡 **已经能向自己的 GitHub 仓库推送？** 沿用原来的终端、账号和认证方式，直接看[交卷指南](05-submit.md)。可以跳过重复配置，仍须上传实现。第一次使用 GitHub 的同学可以先在本地开始实验，在首次推送前完成下面的准备。
+> 💡 **已经能推送的同学可以跳过本节。** 交卷时沿用原来的终端、账号和认证方式，按[交卷指南](05-submit.md)上传自己的实现。第一次使用 GitHub 的同学可以先在本地开始实验，在首次推送前完成下面的准备。
 
 ### 6.1 选定一个用于推送的终端
 

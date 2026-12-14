@@ -1,22 +1,18 @@
 # 03. CMake、文件系统与对象持久化
 
-从这一讲开始，我们准备动手实现课程的综合项目——C++ 版 `gitlet`。
+执行 `gitlet add hello.txt` 后，程序就退出了。下一次执行 `gitlet status` 时，连 `main` 都要重新运行。它从哪里知道你刚才暂存了什么？
 
-在 Lab 1 里，程序只在运行期间拥有记忆：一旦 `main()` 返回，内存里创建过的战士、哥布林和背包全部销毁，下一次运行重新从零开始。而像 `git` 这样的真实命令并非如此——你在终端里敲下 `git add hello.txt` 后进程立刻退出，哪怕过一年再敲 `git status`，它依然清楚记得之前暂存过什么。
-
-这种跨越进程生死的记忆能力，叫持久化（Persistence）。C++ 的局部变量、堆对象和 `static` 变量在进程结束时都会被操作系统回收，让程序在多次运行之间记住状态的唯一办法，就是把数据保存到磁盘文件系统里。
-
----
+Lab 1 的比赛结束后，下次启动可以重新创建角色。Gitlet 却必须把暂存的版本留给下一次运行。把数据保存下来，让以后的进程还能读到，这叫**持久化**。在这个项目里，我们把数据存在当前目录的 `.gitlet/` 中。
 
 ## 1. 命令行参数与错误处理约定
 
-`gitlet` 是一个标准的命令行程序。每次你在终端执行一条命令：
+试着数一数，这条命令会给 `main(int argc, char* argv[])` 传几个参数？
 
 ```console
 $ ./gitlet commit "Fix parser bug"
 ```
 
-操作系统和 Shell 会把按空格切好的参数放进 `main(int argc, char* argv[])`（带双引号的字符串会作为一整块保留）：
+Bash 会把引号内的提交信息当作一个参数。连同程序名和命令名，一共是三个。
 
 ```text
 argc    = 3
@@ -25,14 +21,11 @@ argv[1] = "commit"
 argv[2] = "Fix parser bug"
 ```
 
-比较命令名时先把 `argv[1]` 转成 `std::string` 再用 `==`，不要拿两个 `char*` 直接比较。
+[main.cpp](../proj-gitlet/src/main.cpp) 把 `argv[1]` 转成 `std::string` 再比较命令名。直接用 `==` 比较两个 `char*` 比较的是地址。
 
-为了和第 1 讲学习的 UNIX 习惯保持一致，`gitlet` 采用清晰的“双流与退出码”约定：
+命令成功时，把输出写入 `std::cout`，返回 `0`。如果用户要添加的文件不存在，程序应该向 `std::cerr` 说明原因，并返回非零退出码。调用程序的测试脚本会分别检查这两项。
 
-- 正常执行与常规提示输出到标准输出 `std::cout`（`stdout`），并以 `return 0;` 结束。
-- 遇到非法参数或运行错误（例如在未初始化目录执行命令、指定文件不存在等），将可读错误提示输出到标准错误流 `std::cerr`（`stderr`），并以**非零退出码**（如 `return 1;`）结束。
-
-在深层业务函数里发现错误时，不要直接调用 `std::exit(...)`——`std::exit` 会直接终止进程并跳过局部变量的析构函数（破坏 RAII）。在 C++ 里遇到无法继续的错误，只需包含 `<stdexcept>` 并写一句 `throw std::runtime_error("...");`：它会立即中断当前函数，沿调用链一路回退（沿途局部对象依然正常析构），直到被最外层 `main.cpp` 里的 `try / catch` 接住，通过 `e.what()` 取出错误提示打印到 `std::cerr` 并返回 `1`：
+在 `Repository` 中发现错误时，可以包含 `<stdexcept>`，抛出 `std::runtime_error("File does not exist.")`。异常传到 `main` 的 `catch` 之前，沿途退出作用域的局部对象会正常析构。直接调用 `std::exit` 会跳过这些局部对象的析构。
 
 ```cpp
 try {
@@ -43,16 +36,14 @@ try {
 }
 ```
 
-这套框架已经在 [proj-gitlet/src/main.cpp](../proj-gitlet/src/main.cpp) 里搭好了，你在 `Repository` 里遇到错误只需直接 `throw std::runtime_error("...");`。
+这段异常处理已经写在 `main.cpp` 里了。抛出异常能停止后续操作，但撤销不了已经写入的文件。所以在覆盖文件之前，要先做完所有必要的检查。
 
----
+## 2. 加了一个源文件，为什么还报错
 
-## 2. 编译、链接、CMake 与命令行集成测试
+假设你在 `Commit.hpp` 中声明了一个方法，又在 `Commit.cpp` 中写了实现。如果构建时仍然报 `undefined reference to ...`，先分清报错发生在哪一步。
 
-当项目拆成多份 `.cpp` 并依赖公共工具库 `common` 时，从源码到可执行文件分成两步：
-
-1. 编译（Compile）：编译器把每个 `.cpp` 独立翻译成目标文件（`.o` 或 `.obj`）。头文件找不到或语法错误在这一步暴露。
-2. 链接（Link）：链接器把各个 `.o` 文件和静态库 `libcourse_utils.a`（提前编译打包好的公共工具代码）拼在一起，把跨文件调用连上真正的地址。如果头文件声明了函数却忘了在 `.cpp` 实现，或者新建了 `.cpp` 忘了加进构建列表，就会报 `undefined reference to ...`。
+1. **编译**把每个 `.cpp` 分别翻译成目标文件（`.o` 或 `.obj`）。缺少头文件、语法错误通常在这里报出来。
+2. **链接**把目标文件和公共工具库 `course_utils` 组合成可执行程序。如果声明能找到，但实现没有参与构建，链接器就找不到被调用的方法。
 
 打开 `proj-gitlet/CMakeLists.txt`：
 
@@ -75,13 +66,11 @@ target_compile_features(gitlet PRIVATE cxx_std_17)
 
 如果后面你决定把 `Commit`、`StagingArea` 等类拆成 `src/Commit.cpp` 等独立源文件，只要把新文件名加进 `add_executable(gitlet ...)` 列表里，重新构建即可。
 
-另外从 Gitlet 开始，测试方式从 Lab 1 的进程内 C++ 单元测试换成了 Python 黑盒集成测试（Integration Test）：脚本会先后启动多个独立的 `./gitlet` 进程（比如进程 1 运行 `init`，等它彻底退出后，进程 2 再运行 `log`），以此真实验证状态是否可靠写到了硬盘并能跨进程恢复。
+Lab 1 的测试可以在一个进程里连续调用多个方法。Gitlet 的 Python 测试则会等 `init` 进程退出后，再启动一个新进程执行 `log`。把提交存在全局变量或 `static` 变量里过不了这项测试。
 
----
+## 3. `.gitlet/` 应该建在哪里
 
-## 3. 当前工作目录与 `std::filesystem`
-
-写文件操作程序时，首先分清当前工作目录（Current Working Directory，简称 CWD）：它是**启动程序时终端所在的目录**，而不是可执行文件 `gitlet` 所在的目录。就像真实的 `git` 一样，你在 `/tmp/myrepo` 敲 `gitlet init`，`.gitlet/` 就应该建在 `std::filesystem::current_path()`（`/tmp/myrepo/.gitlet/`）里，绝不能写死个人电脑路径。
+假设可执行文件在 `/home/student/bin/gitlet`，你却在 `/tmp/myrepo` 运行它。`init` 应当创建 `/tmp/myrepo/.gitlet/`。程序启动时的工作目录取决于你在哪儿运行命令，和程序本身放在哪儿无关。
 
 C++17 标准库 `<filesystem>`（常简写为 `namespace fs = std::filesystem;`）能自动处理 Linux 的 `/` 与 Windows 的 `\`。拼接路径直接用 `fs::path` 重载的 `/` 运算符即可：
 
@@ -122,13 +111,13 @@ if (fs::is_regular_file(gitletDir / "HEAD", ec)) {
 
 ### 纯文本序列化与反序列化
 
-C++ 对象的内存里往往包含指向堆缓冲区的指针（`std::string`、`std::vector`、`std::map`）。绝不能像普通 C 结构体那样直接 `fwrite(&obj, sizeof(obj), 1, fp)`——存到硬盘里的只会是一串失效的临时内存地址，下一个进程读回来会立刻崩溃。
+把含有 `std::string` 的对象直接用 `fwrite(&obj, sizeof(obj), 1, fp)` 写到磁盘，会有什么问题？字符串的一部分数据可能在对象外面。即使保存了指向那段内存的地址，下一个进程也不能靠这个地址找回文本。
 
-![跨进程持久化：对象序列化落盘与新进程读回](images/persistence-lifecycle.svg)
+我们需要约定一种格式，把各字段的值写成字节串，这一步叫**序列化**。下次运行时按同一格式读出各字段、还原对象，叫**反序列化**。项目要求提交和暂存记录用纯文本表示。文件本身的内容仍按原始字节保存。
 
-在本课程里，直接把对象写成清晰的纯文本格式是最佳方案：不受跨平台内存布局影响，出 Bug 时还能直接在终端里 `cat` 看清磁盘内容。
+![一个进程写入对象，另一个进程读回对象](images/persistence-lifecycle.svg)
 
-下面用一个极简的两字段笔记结构体演示标准读写套路——写出用 `std::ostringstream`，读回用 `std::istringstream` 配合 `std::getline` 和 `find('=')`（不要用 `iss >>` 按空白分词，否则字段内容里的空格会被截断）：
+先试一个有局限的格式。下面的笔记每行保存一个字段。`std::ostringstream` 负责写，`std::istringstream` 和 `std::getline` 负责逐行读。每行只在第一个等号处分开，这样正文中的其他等号和空格就能留下来。
 
 ```cpp
 struct Note {
@@ -167,7 +156,15 @@ struct Note {
 };
 ```
 
-**先预测，再验证。** 如果 `title` 是 `"day 1"`，`body` 是 `"a=b\nnext line"`，上面示例中的 `Note::deserialize(n.serialize())` 能原样得到两个字段吗？逐行看一下 `next line` 在哪里消失了。试着为正文记录长度，或者把它作为最后一个字段整体读回，再把这条经验用到 Gitlet 的提交信息里。
+让 `title` 等于 `"day 1"`，`body` 等于 `"a=b\nnext line"`。猜猜 `Note::deserialize(n.serialize())` 会读回什么，再看看实际写出的三行。
+
+```text
+title=day 1
+body=a=b
+next line
+```
+
+第二行保住了正文里的等号。第三行却没有等号，读到它时程序会执行 `continue`。于是正文只剩 `a=b`。试着记录正文的字节数，或者约定最后一个字段一直读到文件末尾。Gitlet 的提交信息同样允许换行。
 
 ### SHA-1 内容指纹
 
@@ -178,13 +175,11 @@ utils::sha1("hello") -> "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d"
 utils::sha1("hellp") -> "d4baaad7a68a379b1e133e0fea0603051b0124ca"
 ```
 
-只要原始字节有一丁点不同，指纹就会彻底改变；只要字节完全一致，任何机器上算出的指纹都一样。下一讲你会看到 Gitlet 如何用它实现文件去重与快照版本号。
+相同的字节在不同机器上会算出同一个哈希。这里两个单词只差最后一个字母，结果已经大不相同。Gitlet 用这种哈希给文件内容和提交编号。
 
----
+## 5. 运行 `init` 后，检查磁盘上多了什么
 
-## 5. 手工运行、排查磁盘状态与 GDB 崩溃定位
-
-> 提示：本节的排查步骤供你在下一讲动手实现 Gitlet 后遇到测试失败或崩溃时回头查阅。当前骨架代码中的 `Repository.cpp` 仍为 `TODO` 占位，暂时无需运行这里的调试命令。
+写完 `init` 再来做这个练习。先对照你的设计，列出 `.gitlet/` 里应该出现的文件。下面假定你用 `HEAD` 文件记录当前分支，如果设计中用了其他名字，请相应调整最后一行。
 
 > ⚠️ **请只在新建的空目录里调试。** Gitlet 会在当前目录中写入、覆盖或删除文件。以下命令在课程根目录整段运行，打印的目录可用于后续排查。括号内命令出错即停止，退出后回到原目录。
 
@@ -203,24 +198,6 @@ utils::sha1("hellp") -> "d4baaad7a68a379b1e133e0fea0603051b0124ca"
 )
 ```
 
-说明：Windows 下编译产物实际叫 `gitlet.exe`，在 `MSYS2 UCRT64` 里写成 `.../gitlet` 或 `.../gitlet.exe` 均可运行。亲眼核对落盘后的纯文本内容，往往十几秒就能定位出是路径写错了、字段漏写了还是状态没有保存。
+Windows 上生成的程序名为 `gitlet.exe`，在 `MSYS2 UCRT64` 里可以省略 `.exe`。沿着 `HEAD` 找到 `master`，再沿着分支记录找到初始提交。下一条命令 `log` 也得走完这条路径。如果哪一步读不到数据，就对照上一步写出的文件名和内容检查。
 
-如果程序直接闪退报 `Segmentation fault`（段错误，多半是访问了空指针或越界内存），光靠打印日志很难定位具体死在哪一行。这时可以先**切回 `test-lab` 仓库根目录**，以带调试信息的 Debug 模式重新编译（确保装有 `gdb`：Linux 可 `sudo apt install gdb`，Windows `MSYS2 UCRT64` 可 `pacman -S --needed mingw-w64-ucrt-x86_64-gdb`），再切到测试目录用 GDB 抓崩溃调用栈：
-
-```console
-$ cmake -S . -B build/gitlet -DCOURSE_LAB=gitlet -DCMAKE_BUILD_TYPE=Debug
-$ cmake --build build/gitlet --target gitlet
-$ bin="$PWD/build/gitlet/proj-gitlet/gitlet"   # Windows 下可写为 gitlet.exe
-$ (cd "替换为上面打印的临时目录" && gdb "$bin")
-(gdb) run log
-Program received signal SIGSEGV, Segmentation fault.
-...
-(gdb) bt
-#0  gitlet::Repository::log () at .../Repository.cpp:42
-#1  main (argc=2, argv=...) at .../main.cpp:35
-(gdb) quit
-```
-
-只需要记住最关键的三步：`run <命令参数>` 让程序复现崩溃，`bt` 打印函数调用栈（一眼看出死在哪个文件第几行），`print <变量名>` 查看当前变量值，排查完输入 `quit` 退出。
-
-接下来请阅读 [04. Gitlet 架构设计指南](04-gitlet-architecture.md)，正式规划并动手实现 Gitlet。
+接下来读[第 04 讲](04-gitlet-architecture.md)，设计你的仓库。

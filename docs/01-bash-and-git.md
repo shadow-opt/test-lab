@@ -1,18 +1,12 @@
 # 01. Bash 命令行与 Git 版本控制
 
-我们在日常写代码时，手边其实有非常强大的工具，但很多人只背过几条固定命令，稍微遇到点意外报错就只能到处复制粘贴。这一讲介绍两样你会贯穿整个编程生涯的工具：Bash 命令行与 Git 版本控制。
+[Lab 0](../lab0-bash-git/README.md) 的两道题都和查找有关。第一题给你一批文件，要求找出日志中包含 `SECRET_TOKEN:` 的行。第二题给你一个 Git 仓库，要求找回一份已经从分支历史中消失的文件。
 
-两部分的讲法都一样：不背命令清单，先搞清楚它们底层的运作方式。一旦看懂底层模型，命令长什么样、为什么那样写，你自己就能推出来。本讲篇幅较长，建议分两段阅读：看完第一部分后直接做 Lab 0 的 Part A，再读第二部分完成 Part B。
+先读第一部分，写完 `collect.sh` 再回来读第二部分。下面以 `$` 结尾的提示符表示终端在等你输入。只输入提示符后面的命令。
 
----
+## 第一部分 · Bash 怎样把几个程序接起来
 
-## 第一部分：Shell 与 Bash 脚本
-
-### 什么是 Shell
-
-现在的电脑有漂亮的图形界面，点点鼠标能搞定 80% 的日常操作。但图形界面有一个根本限制：界面上没画出来的按钮你就点不到。想要把电脑上成百上千个小工具按自己的想法组合起来，就得回到文字界面——也就是 Shell。
-
-你在屏幕上打开的黑色窗口叫终端（Terminal），真正负责读懂你敲进去的命令并运行程序的，是跑在终端里的 Shell。类 Unix 系统上有不少 Shell，本课程使用最常见朴素的一种：Bourne Again SHell，简称 `bash`。
+在终端里输入一条命令，负责解释这行文字、启动程序的是 Shell。这里用的 Shell 叫 Bash。做第一题时，先弄清楚 Bash 把哪些参数传给了程序，再看程序的输出去了哪里。
 
 ### 运行命令与 `$PATH`
 
@@ -55,7 +49,9 @@ hello
 
 ### 在目录间穿梭
 
-Linux 用 `/` 分隔路径（文件系统根目录是 `/`），Windows 原生用 `\`（不过在 `MSYS2 UCRT64` 终端里同样直接用 `/`，盘符写成小写路径，比如 `D:\code` 写作 `/d/code`）。以 `/` 开头的路径是绝对路径，其余都是相对于当前工作目录（Current Working Directory，简称 CWD）的相对路径。在路径里，`.` 代表当前目录，`..` 代表上一级父目录。
+在 Linux 和 MSYS2 里，路径用 `/` 分隔。比如 Windows 上的 `D:\code`，在 MSYS2 中写成 `/d/code`。
+
+以 `/` 开头的路径从根目录算起，例如 `/home/student`。相对路径从当前工作目录算起。`.` 指当前目录，`..` 指上一级目录。
 
 用 `pwd` 可以查看当前在哪，用 `cd` 切换目录，用 `ls` 看目录里有什么：
 
@@ -76,9 +72,20 @@ drwxr-xr-x 3 root    root    4096 Nov 30 08:00 ..
 drwxr-xr-x 2 student student 4096 Nov 30 09:10 project
 ```
 
-大多数命令都接受以 `-` 开头的选项来改变行为。比如 `ls -la` 里的 `-a` 会把以 `.` 开头的隐藏文件也列出来（像 `.bashrc`、`.git`、`.gitlet` 默认都不显示），`-l` 会列出详细信息：行首的 `d` 表示目录，`-` 表示普通文件；后面三组 `rwx` 分别表示文件所有者、所属用户组和其他人的读（`r`）、写（`w`）、执行（`x`）权限。
+`ls -la` 合用了两个选项。`-a` 让你看到 `.bashrc`、`.git`、`.gitlet` 这类平时隐藏的条目。`-l` 显示详细信息。
 
-其他每天都会用到的基础命令包括 `mkdir`（建目录，`mkdir -p a/b/c` 可以一次建多层）、`cp`（复制，复制目录加 `-r`）、`mv`（移动或重命名）、`rm`（删除，删目录加 `-r`，注意命令行删除不会进回收站）、`cat`（打印文件内容）以及 `head`/`tail`（看开头或结尾若干行）。记不住选项的时候不用瞎猜，运行 `命令 --help`（Linux 下也常用 `man 命令`，按 `q` 退出）就能看到官方说明。
+看输出的第一列。开头的 `d` 表示目录，`-` 表示普通文件。后面每三个字符为一组，分别表示文件所有者、所属用户组和其他人的权限。`r`、`w`、`x` 分别代表读、写和执行，`-` 表示没有这项权限。
+
+练习时还会遇到这些命令。忘记某个选项时，可以先看 `命令 --help`。Linux 下也可以用 `man 命令` 查手册，按 `q` 退出。
+
+| 想做什么 | 可以用的命令 |
+| --- | --- |
+| 建目录 | `mkdir`，一次建多层用 `mkdir -p a/b/c` |
+| 复制、移动或改名 | `cp` 复制文件，`cp -r` 复制目录，`mv` 移动或改名 |
+| 看文件内容 | `cat` 显示全部内容，`head` 和 `tail` 看开头和结尾 |
+| 删除 | `rm` 删除文件，`rm -r` 递归删除目录 |
+
+> ⚠️ **操作前确认目标路径。** `cp` 和 `mv` 可能覆盖同名文件。`rm` 删除的内容通常不会进回收站。
 
 ### 流、重定向与管道
 
@@ -90,7 +97,7 @@ drwxr-xr-x 2 student student 4096 Nov 30 09:10 project
 
 我们可以用重定向符号把这三条流改接到文件上：
 
-- `> 文件`：把编号 `1` 的标准输出写入文件；如果文件已存在，会先清空原有内容再覆盖。
+- `> 文件`：把编号 `1` 的标准输出写入文件。如果文件已存在，会先清空原有内容再覆盖。
 - `>> 文件`：同样写入标准输出，但追加到文件末尾，保留原有内容。
 - `< 文件`：把文件内容接到编号 `0` 的标准输入，让原本从键盘读数据的程序改成从该文件读取。
 - `2> 文件`：把编号 `2` 的标准错误单独写入文件（前面的 `2` 就是 `stderr` 的编号）。
@@ -119,9 +126,9 @@ ls: cannot access 'no_such_file': No such file or directory
 
 运行 `exit` 退出刚才的临时 Bash，回到原终端。
 
-再看上面的 `cat < hello.txt`：`cat` 如果不给文件名参数，就会从标准输入读取内容再原样打印出来，`< hello.txt` 把 `hello.txt` 接到了 `cat` 的标准输入上。而最后两行演示了 `2>`：错误信息没有打印在屏幕上，而是被存进了 `err.txt`。如果根本不想保留报错信息，可以把它重定向到系统自带的黑洞设备 `/dev/null`：`cmd 2>/dev/null`（写入 `/dev/null` 的一切内容都会被静默丢弃）。
+比较两次 `cat` 的输出。第一次把文件名传给 `cat`，第二次由 Bash 打开文件，把内容送进 `cat` 的标准输入。最后那条 `ls` 的报错则被 `2>` 写进了 `err.txt`。如果把标准错误重定向到 `/dev/null`，这部分信息会被丢弃。
 
-真正让命令行组合能力大幅提升的是管道符 `|`。它把前一个程序的 `stdout` 直接接成后一个程序的 `stdin`。重定向和管道都是由 Shell 完成的，单个程序并不知道自己连在键盘、屏幕还是管道上，只管从输入流读、往输出流写。例如先列出根目录详情，再只取最后两行：
+管道 `|` 把前一个程序的标准输出接到后一个程序的标准输入。比如，下面的 `tail` 收到的是 `ls` 列出的目录信息，只保留最后两行。
 
 ```console
 student:~$ ls -l / | tail -n 2
@@ -131,12 +138,10 @@ drwxr-xr-x  13 root root 4096 Nov 10 08:00 var
 
 ### 查找文件与筛选排序
 
-在写程序或排查日志时，最常用的操作就是：先按文件名找出一批文件，再从这些文件的内容里筛出想要的行并整理去重。
-
-按条件递归查找文件用 `find`：
+回到 Lab 0。我们先用 `find` 找出文件，再用 `grep` 筛选文件里的行。下面是假设的日志目录，方便看清每一步的输入和输出。要在自己的文件上试，先按 [Lab 0 题面](../lab0-bash-git/README.md)初始化目录，并在 `lab0-bash-git/` 下运行这些命令。
 
 ```console
-student:~$ find workspace/maze -type f -name "*.log"
+student:lab0-bash-git$ find workspace/maze -type f -name "*.log"
 workspace/maze/sector_a/app.log
 workspace/maze/sector b/server log.log
 ```
@@ -146,47 +151,53 @@ workspace/maze/sector b/server log.log
 现在我们想从这些 `.log` 文件的内容中找出包含 `SECRET_TOKEN:` 的行。按关键词筛选文本的工具是 `grep`。你可能会顺手试着把它们用管道接起来：
 
 ```console
-student:~$ find workspace/maze -type f -name "*.log" | grep "SECRET_TOKEN:"
+student:lab0-bash-git$ find workspace/maze -type f -name "*.log" | grep "SECRET_TOKEN:"
 ```
 
-敲完回车，屏幕上什么也没有！为什么？因为 `|` 把 `find` 的标准输出（也就是那两行文件路径文字）喂给了 `grep`。`grep` 只在 `"workspace/maze/sector_a/app.log"` 这两行路径文字里找 `SECRET_TOKEN:`，压根没有打开这两个文件读里面的内容！
+为什么一行都没找到？回头看第一条命令的输出。管道里流过的是两行路径，`grep` 只在这两行路径中搜索。即使文件里有线索，只要文件名里没有 `SECRET_TOKEN:`，它就什么也找不到。
 
-要让 `grep` 真正打开找到的每一个文件去搜索内容，直接用 `find` 自带的 `-exec 命令 {} +`：
+我们需要把路径作为参数交给 `grep`，让它自己打开文件。`find` 的 `-exec` 选项正好能做这件事。
 
 ```console
-student:~$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} +
+student:lab0-bash-git$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} +
 SECRET_TOKEN:phoenix-42
 SECRET_TOKEN:alpha-01
 SECRET_TOKEN:phoenix-42
 ```
 
-这里 `{}` 是占位符，末尾的 `+` 表示 `find` 会把找到的所有文件路径安全地拼在命令末尾一次性传给 `grep`。它的好处很明显：哪怕目录或文件名里带有空格（比如上面的 `sector b/server log.log`），`find` 也会把完整路径作为一个整体参数传过去，不会按空格拆碎；而且当目录里一个 `.log` 都没有时，它干脆不启动 `grep`。`grep` 的 `-h` 选项表示只打印匹配到的行，不要在行首附上文件名。
+`{}` 代表找到的路径，末尾的 `+` 让 `find` 把它们分批传给 `grep`。带空格的路径仍然是一个完整参数。没有匹配的文件时，`find` 不会启动 `grep`。`grep -h` 省略文件名前缀，只打印匹配的行。
 
-如果把上面的输出结果再用管道交给 `sort -u`（`-u` 表示去重，来自 unique），就能把重复的线索行合并，并按字母顺序排好：
+现在管道里的内容已经是线索了。把它交给 `sort -u` 就能排序并去重。
 
 ```console
-student:~$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + | sort -u
+student:lab0-bash-git$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + | sort -u
 SECRET_TOKEN:alpha-01
 SECRET_TOKEN:phoenix-42
 ```
 
 ### 编写 Bash 脚本
 
-如果一条命令需要反复执行，或者需要接收外部参数，就把它写进一个 `.sh` 脚本文件里。
+假设明天又拿到一份日志，目录叫 `My Logs`。如果把 `workspace/maze` 写死在命令里，就得先改脚本才能用。让脚本接受目录名和输出文件名两个参数，就可以这样调用它。
 
-写 Bash 脚本时，有四点最容易出错的地方提前记住：
+```console
+$ ./collect.sh "My Logs" "all tokens.txt"
+```
 
-1. 变量赋值等号两边不能有空格。写 `foo=bar` 是赋值；如果写成 `foo = bar`，Shell 会以为你要运行一个叫 `foo` 的程序，并传给它 `=` 和 `bar` 两个参数。
-2. 单引号和双引号不一样。单引号 `'...'` 原样保留里面的字符，不会展开变量；双引号 `"..."` 会展开 `$foo`，同时保护路径里的空格不被拆开：
+写脚本时会用到下面几条 Bash 语法。
+
+1. 变量赋值等号两边不能有空格。写 `foo=bar` 是赋值。如果写成 `foo = bar`，Shell 会以为你要运行一个叫 `foo` 的程序，并传给它 `=` 和 `bar` 两个参数。
+2. 单引号和双引号不一样。单引号 `'...'` 原样保留里面的字符，不会展开变量。双引号 `"..."` 会展开 `$foo`，同时保护路径里的空格不被拆开：
    ```bash
    foo=bar
    echo "$foo"   # 输出 bar
    echo '$foo'   # 输出 $foo
    ```
 3. 位置参数。脚本里 `$0` 是脚本名，`$1`、`$2` 分别是传入的第一、第二个参数，`$#` 是参数个数。
-4. 退出码（Exit Status）。每个命令结束时都会返回一个整数给 Shell，放在特殊变量 `$?` 里：`0` 表示成功，非 `0` 表示失败或未匹配（比如 `grep` 一行都没找到时会返回 `1`）。在条件判断里可以直接写 `[ "$#" -ne 2 ]`（`-ne` 是 not equal，不等于）检查参数个数，再通过 `exit 1` 让脚本带着错误码提前退出。
+4. 退出码。`$?` 保存上一条命令的退出码。`0` 表示成功，其他值的含义要看具体命令。例如 `grep` 一行都没匹配到时返回 `1`。
 
-先写一个检查输入参数的脚本。保留下面的检查，把最后一行占位代码替换成自己的处理逻辑。
+下面的 `[ "$#" -ne 2 ]` 检查参数个数是否不等于 2。如果参数个数不对，脚本会打印用法并以 `exit 1` 结束。
+
+可以从这段脚本开始，保留参数检查，把最后的 `exit 1` 替换成你的处理逻辑。
 
 ```bash
 #!/usr/bin/env bash
@@ -214,29 +225,21 @@ exit 1
 
 ---
 
-## 第二部分：Git 的数据模型与常用操作
+## 第二部分 · Git 怎样找到旧版本
 
-版本控制系统用来记录一组文件和目录随时间的演变历史。哪怕你是一个人写作业，它也能让你随时回到半小时前还能编译通过的版本、同时尝试两种实现思路而不互相干扰；多人协作时，它更是合并各自改动和排查“这行代码是谁什么时候为了什么改的”的核心工具。
+`git log` 里看不到的一次提交，为什么有时还能用 `git reflog` 找回来？先看 Git 怎么保存一份文件，再看分支名和提交之间有什么关系。
 
-Git 是如今事实上的标准，但它的命令行接口名声并不算好——各种历史遗留的参数常常让人摸不着头脑。如果你从命令开始死记硬背，就会把 Git 当成一堆神秘咒语，一出错就只想把整个文件夹删掉重新克隆。
+### 快照和提交
 
-好消息是，Git 的接口虽然别扭，但它的底层数据模型非常干净漂亮。丑陋的接口只能死记，漂亮的设计却能真正理解。所以我们反过来，从 Git 的底层数据模型讲起，再看每条命令到底对这个模型做了什么操作。
+假设一个目录里有 100 个文件，你只改了 `a.txt`。下一次提交仍然要能还原这 100 个文件，但不需要为另外 99 个文件各存一份新副本。
 
-### Git 的数据模型
-
-#### 快照、Blob 复用与有向无环图
-
-Git 把一个目录的历史建模为一系列快照（Snapshot）。在 Git 术语里，一份文件的原始字节内容叫一个 `blob`，一个目录叫一个 `tree`（把名字映射到 `blob` 或子 `tree`）。
-
-和“每次只存文件差异补丁”的思路不同，Git 每次提交都记录整个目录的完整快照，但并不把没改动的文件重复拷贝。每份文件内容会先算一个 40 位十六进制的 SHA-1 哈希值作为唯一指纹（内容完全一致时指纹相同，改动任意字节指纹就会变化，第 03 讲还会具体用到）；如果 100 个文件里你只改了 `a.txt`，新的 Commit 只需要新建 `a.txt` 对应的新 Blob，其余 99 个未改动的文件直接指向原有的 Blob 即可：
+Git 用 `blob` 保存一份文件的内容，用 `tree` 记录目录里每个名字对应的 `blob` 或子目录的 `tree`。一次提交记录整个项目当时的快照。没改动的文件可以沿用原来的 `blob`。
 
 ![Git 快照模型与 Blob 复用](images/git-snapshots.svg)
 
-怎么把不同时刻的快照串起来？实际开发中我们经常从某个节点分出两条分支并行开发，过一阵再把两条分支合并起来。所以 Git 把快照历史建模成一张有向无环图（DAG，即每条指向父提交的边都有明确方向、且不会绕回起点的图）。图里的每个节点叫一个 `commit`（提交），每个提交记录着指向它“父提交（parents）”的引用：普通提交有 1 个父提交，合并提交有 2 个父提交。Commit 一旦创建就是不可变的。
+除了快照，提交还记录作者、提交说明和父提交。初始提交没有父提交，普通提交有一个父提交，合并两条分支时会产生有两个父提交的合并提交。沿着父提交往回走可以找到过去的版本。这张图叫有向无环图（DAG），因为沿箭头一直走不会回到起点。
 
-#### 用伪代码看清整个底层模型
-
-把 Git 的核心数据结构写成伪代码，其实非常简短（`map<K, V>` 表示“键到值的映射表”，类似字典）：
+用伪代码表示这些关系，`map<K, V>` 表示从键到值的映射。
 
 ```text
 // 文件是一串原始字节
@@ -256,7 +259,7 @@ type commit = struct {
 type object = blob | tree | commit
 ```
 
-在 Git 的对象库里，所有 `blob`、`tree`、`commit` 都通过自身内容的 SHA-1 哈希来寻址：
+Git 按内容给对象编号。下面以使用 SHA-1 的仓库为例，省略了对象编码细节。`id` 写成十六进制时有 40 位。
 
 ```text
 objects = map<string, object>
@@ -269,47 +272,31 @@ def load(id):
     return objects[id]
 ```
 
-#### 引用（References）与 `HEAD`
+### 分支名和 `HEAD`
 
-让人去记 `4515d17a167bdef0a91ee7d50d75b12c9c2652aa` 这样的哈希串显然不现实。Git 于是引入了“引用（Reference）”——给 Commit 哈希起的人类可读的名字。和不可变的对象不同，引用是可变的，可以随时更新指向新的 Commit：
+提交一旦写好就不再改动。可我们说“把新改动提交到 `main` 上”时，`main` 每次都指向不同的提交。原因是 `main` 只是一个能更新的名字，Git 把这类名字叫作引用（reference）。
 
 ```text
 references = map<string, string>   // 例如 "main" -> "4515d17a..."
 ```
 
-分支（Branch）的本质不过就是这样一条引用记录——在硬盘 `.git/refs/heads/` 下，它就是一个写着 40 位哈希的小文本文件。所以新建分支几乎瞬间完成，完全不会复制你的代码目录。除此之外，Git 用一个叫 `HEAD` 的特殊指针记录“你当前正站在哪条分支上”。
-
-把提交节点、分支指针和 `HEAD` 画在一张图里，整个 Git 仓库的骨架就一目了然：
+新建分支时，Git 只需要记下新分支的名字和它指向的提交 ID，无需复制整个目录。在通常的分支操作中，`HEAD` 记录你当前检出的是哪一条分支。
 
 ![Git 提交图、分支指针与 HEAD](images/git-dag-and-pointers.svg)
 
-到这儿为止，Git 仓库的核心就全部讲完了：在硬盘 `.git/` 里，Git 存储的全部核心东西就是不可变的 `objects` 和可变的 `references`。你在终端敲的每一条 `git` 命令，本质上都是在往这张图里添加新对象，或者挪动某个指针。
+沿着 `HEAD → main → 提交` 找到的是当前版本。沿父提交继续走，就是 `git log` 默认能看到的历史。换一条分支开始查，看到的历史也可能不同。
 
-### 三个工作区域与暂存区
+### 工作区、暂存区和提交
 
-在磁盘上编辑的文件和真正写入 `.git/` 的 Commit 快照之间，Git 还多了一层“暂存区（Staging Area，也叫 Index）”。
-
-为什么不直接把工作区里所有改动一口气提交？因为开发时你经常顺手在代码里插了一堆临时调试打印，或者同时改了两个毫不相干的功能。有了暂存区，你可以精确挑选哪些文件的当前状态要进下一次提交：
+假设你同时改了两个文件，想先提交写好的那一个。用 `git add` 选中它，Git 会把这个版本记入暂存区（Index）。之后即使又在编辑器里改了它，`git commit` 保存的仍然是你暂存的版本。要提交刚刚做的修改，就再执行一次 `git add`。
 
 ![Git 的三个工作区域与命令流向](images/git-three-areas.svg)
 
-### 首次提交前的 Git 身份配置
+### 在临时仓库做两次提交
 
-在创建任何 Commit 之前，Git 需要把“提交作者的名字和邮箱”写入 Commit 元数据（也就是前面伪代码里的 `author` 字段）。如果在新终端（包括刚装好的 `MSYS2 UCRT64`）里还没有配过身份，执行 `git commit` 会直接报错 `Author identity unknown`。
+Git 会把 `user.name` 和 `user.email` 写进提交历史。缺少署名时可能看到 `Author identity unknown`。至于你能向哪个 GitHub 仓库推送，取决于登录的账号和仓库权限。交卷用的署名和 SSH 设置见[环境配置第 6 节](00-setup.md)。
 
-动手之前先分清三个容易混淆的概念：
-
-1. **提交身份（`user.name` / `user.email`）**：只是记录在本地每个 Commit 里的署名信息，**不是** GitHub 登录账号，也不涉及密码、SSH 密钥或 Token（那些属于与远端服务器通信时的**远程认证**）。
-2. **仓库级配置（`--local`，默认）**：保存在当前仓库的 `.git/config` 中，只影响这一个仓库，优先级高于全局配置（会覆盖全局身份在该仓库中的继承）。
-3. **全局配置（`--global`）**：保存在当前终端的 `$HOME/.gitconfig` 中，对该终端下所有未单独配置身份的仓库生效。Windows 上如果你同时装有 Git for Windows 和 MSYS2，两者的 `$HOME` 默认不同，全局配置彼此独立。
-
-> 📌 **提交身份的影响范围**　下面只给临时仓库设置练习身份。不要把练习用的名字和邮箱设成 `--global`，那会改变其他仓库的默认署名。外层课程仓库的设置见[环境配置](00-setup.md)。
-
-> 提示：稍后做 Lab 0 时，初始化脚本也会仅为 `workspace/git_rescue` 这一个练习仓库设置仓库级匿名身份 `Student <student@cpp-gitlet.local>`，既不改动你的全局配置，也能避免在练习仓库里遗漏配置或泄露个人信息。
-
-### 常用命令如何操作模型
-
-下面是一组**可直接照着完整敲一遍**的连续终端操作，用来把上面的数据模型和日常命令一一对上号（示例输出里的提交哈希仅作示意，你本机生成的哈希会有所不同；中文系统下 Git 可能输出中文提示，含义完全相同）。
+> 📌 **练习署名只在临时仓库里设置。** `git config --local` 只影响当前仓库，优先于全局设置。不要把练习身份设成 `--global`，那会改变其他仓库的默认署名。Lab 0 的 `workspace/git_rescue` 已经单独设好练习身份，无需再配。
 
 先从当前终端新建临时仓库。请在同一个终端中完成这段演练。`mktemp -d` 每次都生成新的空目录，`&&` 表示前一步成功才执行下一步。先单独执行第一段，确认输出的路径是新建的目录，任何一步失败都请停止。
 
@@ -317,11 +304,11 @@ references = map<string, string>   // 例如 "main" -> "4515d17a..."
 git_demo=$(mktemp -d) && cd "$git_demo" && git init -b main && pwd
 ```
 
-确认后再设置练习身份并完成第一次提交。
+确认目录后，设置练习身份并完成第一次提交。下文中的提交 ID 仅作示例，你看到的 ID 会有所不同。
 
 ```console
-$ git config user.name "Practice Student"
-$ git config user.email "student@example.local"
+$ git config --local user.name "Practice Student"
+$ git config --local user.email "student@example.local"
 $ echo "hello, git" > hello.txt
 $ git add hello.txt
 $ git status
@@ -337,7 +324,7 @@ $ git commit -m "Initial commit"
  1 file changed, 1 insertion(+)
 ```
 
-执行 `git add` 把 `hello.txt` 放进暂存区；执行 `git commit` 创建了一个新的 Commit 对象，并把 `main` 指针向前推进到它。我们可以用 `git log --oneline --graph --all` 把提交图画在终端里：
+`git add` 暂存了 `hello.txt`，`git commit` 创建了第一次提交，并让 `main` 指向它。现在给文件加一行，再提交一次，看看图里多了什么。
 
 ```console
 $ echo "second line" >> hello.txt
@@ -349,11 +336,11 @@ $ git log --oneline --graph --all
 * 4515d17 Initial commit
 ```
 
-输出里的 `(HEAD -> main)` 直接把指针关系画在了屏幕上：`HEAD` 指向 `main`，`main` 指向 `35f60a8`。
+`(HEAD -> main)` 出现在第二次提交旁边。沿着这条关系读，`HEAD` 指向 `main`，`main` 指向 `35f60a8`。
 
-#### 分支、合并与冲突解决
+### 两条分支都改了同一行
 
-接着在刚创建的 `"$git_demo"` 仓库里用 `printf`（支持 `\n` 一次写入多行）准备一份 `config.txt`，再创建一个新分支 `feature/shield` 并切换过去：
+仍在 `"$git_demo"` 里。先用 `printf` 准备一份 `config.txt`，其中 `\n` 表示换行。提交后创建分支 `feature/shield` 并切换过去。
 
 ```console
 $ printf "APP=gitlet-lab\nMODE=dev\n" > config.txt
@@ -363,9 +350,9 @@ $ git switch feature/shield     # 旧版写法为 git checkout feature/shield
 Switched to branch 'feature/shield'
 ```
 
-`git branch` 只是在当前提交上贴了一个新指针；`git switch` 把 `HEAD` 改指到目标分支，并把工作区文件换成目标分支快照里的版本。
+`git branch` 创建了一个指向当前提交的分支。`git switch` 才把 `HEAD` 改为指向新分支。两条分支现在指向同一份快照，所以 `config.txt` 看起来没变。
 
-现在让 `feature/shield` 和 `main` 各自修改 `config.txt` 并提交，制造出两条分叉的历史：
+在 `feature/shield` 上把模式改成 `staging` 并启用护盾。提交后切回 `main`，你会看到原来的 `MODE=dev`。把它改成 `production`，再提交。
 
 ```console
 $ printf "APP=gitlet-lab\nMODE=staging\nSHIELD=enabled\n" > config.txt
@@ -376,7 +363,7 @@ $ printf "APP=gitlet-lab\nMODE=production\n" > config.txt
 $ git add config.txt && git commit -m "Switch mode to production"
 ```
 
-此时 `main` 和 `feature/shield` 从共同祖先分叉，并且都改了 `config.txt` 的同一处。在 `main` 上执行 `git merge feature/shield` 时，Git 会先找到两者的共同祖先再做三方合并；由于两侧修改了同一位置，Git 无法替你拍板，就会暂停合并并在文件里写入冲突标记：
+现在两条分支都改了 `MODE=dev` 这一行。Git 做三方合并时会比较共同祖先和两个分支的版本。它无法判断该保留哪种模式，于是停下来，请你决定。
 
 ```console
 $ git merge feature/shield
@@ -385,7 +372,7 @@ CONFLICT (content): Merge conflict in config.txt
 Automatic merge failed; fix conflicts and then commit the result.
 ```
 
-运行 `cat config.txt`（或在编辑器里打开该文件；如果把练习目录建在普通盘符下，也可以在 VS Code 里通过“打开文件夹”直接编辑），你会看到类似下面的内容：
+用 `cat config.txt` 或编辑器打开文件。默认的冲突标记如下。
 
 ```text
 APP=gitlet-lab
@@ -406,11 +393,11 @@ SHIELD=enabled
 2. 运行 `git add config.txt`，告诉 Git 这个文件的冲突已经解决。
 3. 运行 `git commit --no-edit`（直接使用 Git 生成的默认合并说明，避免弹出终端编辑器），生成一个同时拥有两个父提交的合并提交。
 
-#### 误用 `git reset --hard` 与用 `git reflog` 救回提交
+### `git log` 里少了一次提交
 
 > 🛑 **硬重置可能丢失未提交的修改。** 只在刚创建的练习仓库中运行下面的演示。先运行 `pwd`、`echo "$git_demo"` 和 `git status`，确认两个目录一致且工作区干净。如果换过终端或不确定位置，跳过操作，直接阅读示例。reflog 只能帮助找回曾经提交过的内容。
 
-继续在同一个仓库里体验一次“误删提交再救回”（也可以只阅读理解，稍后在 Lab 0 中实战）：先在 `main` 上提交一个包含 `treasure.txt` 的提交，再故意敲一次 `git reset --hard HEAD~1`。这里 `HEAD~1` 表示当前提交的父提交（往前退 1 步，`HEAD~2` 则是退 2 步），`--hard` 表示硬重置——连带把暂存区和工作区文件也强制覆写回父提交的状态。此时 `git log` 里看不到刚才的提交了，`treasure.txt` 也不见了：
+接着在 `main` 上提交 `treasure.txt`。确认提交成功后，下面的 `git reset --hard HEAD~1` 会把当前分支退回到第一个父提交，同时把暂存区和工作区里的已追踪文件恢复到那次提交的状态。`HEAD~2` 则沿第一父提交再往前走一步。
 
 ```console
 $ echo "TREASURE_KEY=DEMO" > treasure.txt
@@ -421,9 +408,9 @@ $ ls
 config.txt  hello.txt
 ```
 
-回忆前面的数据模型：Commit 对象是不可变的！`git reset --hard HEAD~1` 只是把 `main` 指针往回挪了一格——刚才那个提交对象依然安静地躺在 `.git/objects` 里，只是没有分支指针再指向它，所以顺着 `HEAD` 往上找的 `git log` 看不到它。
+`treasure.txt` 不见了。现在运行 `git log`，也看不到 `Add secret treasure`。因为 `main` 已经退回到合并提交，沿着它的父提交往回走，自然找不到后来新增的提交。
 
-好在 Git 在本地悄悄记了一本“指针移动流水账”，叫 `reflog`（以下哈希为示意，请以你本机 `git reflog` 输出为准）：
+`git reflog` 记录的是本地引用曾经指向过哪些提交。刚才的重置也留下了记录。
 
 ```console
 $ git reflog
@@ -434,13 +421,10 @@ $ git reflog
 
 ![git reset --hard 与 reflog 恢复提交示意图](images/git-reset-reflog.svg)
 
-找到了！丢失提交的哈希是 `9f4e8b1`。先用 `git show 9f4e8b1` 确认里面确实是你要的文件，然后把它找回 `main`。
+看 `reset` 的下一行。示例中 `Add secret treasure` 的 ID 是 `9f4e8b1`。换成你查到的 ID，用 `git show 9f4e8b1` 确认内容。reflog 记录会过期，找到需要的提交后应尽快恢复。
 
-找回提交通常有两种手法：
+如果只想找回这次改动，使用 `git cherry-pick 9f4e8b1`。Git 会把改动应用到当前分支上，保留你在重置之后做的其他提交。
 
-- `git cherry-pick 9f4e8b1`：把 `9f4e8b1` 这一步做的改动提取出来，作为一个新提交重新应用到当前分支尖端。它不会丢弃 `reset` 之后你可能新做的其他提交，平时恢复单个提交最稳妥。
-- `git reset --hard 9f4e8b1`：直接把 `main` 指针重新指回 `9f4e8b1` 本身。如果 `reset` 之后你还没做过别的新提交，它能原封不动恢复到之前的状态；但如果期间已经有了新工作，`--hard` 会把它们抹掉。
-
-理解了底层那张图和指针之后，遇到任何 Git 状况，先停两秒问自己一句：“我现在想把哪几个指针挪到哪、或者新建一个什么样的 Commit？”答案往往立刻就清晰了。
+另一种做法是把分支直接移回原来的提交。`git reset --hard 9f4e8b1` 会同时覆盖暂存区和工作区，还可能让后来做的提交从分支历史中消失。**本练习用前一种方法即可。**
 
 请先切回自己的 `test-lab` 课程根目录，再打开 [lab0-bash-git/README.md](../lab0-bash-git/README.md) 动手完成 Lab 0。

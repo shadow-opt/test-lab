@@ -1,12 +1,12 @@
-# 02. 从 C 到现代 C++17 与轻量面向对象
+# 02. 从 C 到 C++17 · 背包和竞技场
 
-你已经会写基础 C 语言了：变量、循环、函数、数组、`struct` 和指针。这一讲沿着你熟悉的 C 语言往前走一步，介绍做 Lab 1 所需的现代 C++17 核心工具：类封装、`const`、STL 容器、`std::optional`、基础虚函数多态以及 `std::unique_ptr`。
+Lab 1 有三个源文件。写 `Inventory.cpp` 时，你要按名称查找物品。写 `Entity.cpp` 时，战士和哥布林要用不同的规则计算伤害。到了 `Arena.cpp`，你还要让两种角色在同一个容器里参加比赛。
 
----
+如果你熟悉 C 的结构体、函数和指针，可以从下面的例子开始。第 1、2 节足够你先试着写背包。写到角色和竞技场时，再回来看继承和所有权。
 
 ## 1. 从 C 的 `struct` 到 C++ 的 `class`
 
-在 C 语言里，表达一个带状态的数据结构，通常写一个 `struct`，再在外面写一堆接收对象指针的函数：
+先看一个和背包无关的小例子。给定三条边，怎样在 C 里表示一个三角形并求出周长？
 
 ```c
 // C 风格写法
@@ -23,7 +23,7 @@ double Triangle_perimeter(const struct Triangle* tri) {
 }
 ```
 
-这套写法有两个不方便的地方：调用方容易忘了先调用 `init` 就直接使用未初始化的结构体；外部代码也能随便写成 `t1.a = -10` 把内部数据改坏。C++ 的 `class` 把成员变量和成员函数组织在一起，用 `private:` / `public:` 做访问控制，并在创建对象时自动调用构造函数完成初始化：
+使用这段代码时，调用者得记得先调用 `Triangle_init`，以后也能直接修改任意一条边。在 C++ 中，可以让构造函数在对象创建时初始化三条边，再用 `private` 限制外部代码能怎样改动它们。
 
 ```cpp
 // C++ 风格写法
@@ -48,16 +48,23 @@ public:
 };
 ```
 
-对比上面两份代码，关注四个关键语法：
+试着把这几行和前面的 C 函数对起来。
 
-1. **隐式 `this` 指针**：当你写 `t1.scale(2)` 时，编译器在背后悄悄把 `&t1` 当作一个隐藏参数 `this` 传进函数。成员函数里直接写 `a_` 就等价于 `this->a_`。习惯上我们会给成员变量末尾加下划线（`a_`），避免和构造函数参数名（`a`）冲突。
-2. **成员函数末尾的 `const`**：对应 C 写法里的 `const struct Triangle* tri`。写成 `double perimeter() const` 表示该函数承诺不修改对象状态；一个只读的 `const Triangle` 对象只能调用末尾带 `const` 的成员函数。
-3. **访问控制**：`private:` 下面的成员只能被本类自己的成员函数访问；`public:` 是对外接口；`protected:` 对外隐藏，但允许派生类（即后文第 3 节的子类）访问（例如 Lab 1 里 `Entity` 的 `setHp`）。
-4. **成员初始化列表**：构造函数参数列表后面 `: a_(a), b_(b), c_(c)` 叫初始化列表。它会在进入 `{}` 函数体之前直接初始化好所有成员（相比在函数体里写 `a_ = a;` 可以避免“先默认构造再赋值”的多余开销，而且初始化引用成员和基类部分必须用初始化列表）。
+```cpp
+Triangle t1(3, 4, 5);
+t1.scale(2);
+double length = t1.perimeter();  // 24
+```
 
-### 头文件、源文件、命名空间与 `::`
+- 创建 `t1` 时，构造函数用 `: a_(a), b_(b), c_(c)` 初始化成员。这叫**成员初始化列表**。进入函数体时，三个成员已经有值了。这里用下划线区分成员名 `a_` 和参数名 `a`。
+- 调用 `t1.scale(2)` 时，函数里的 `this` 指向 `t1`。写 `a_` 就是在访问 `this->a_`。C 版本中要显式传入的结构体指针，现在由成员函数调用提供。
+- `perimeter() const` 末尾的 `const` 和 C 版本里的 `const struct Triangle*` 作用相似。通过只读的三角形可以求周长，却不能调用会改变边长的 `scale`。
 
-真实项目里，类的声明放在头文件（`.hpp`）里，成员函数实现放在源文件（`.cpp`）里。头文件开头写 `#pragma once`，防止重复包含触发重定义；代码通常放进 `namespace`（标准库在 `std`，Lab 1 在 `dungeon`）里避免命名冲突。符号 `::` 叫作用域运算符，表示后面的名字属于前面的命名空间或类，比如 `std::string` 表示 `std` 里的 `string`，`Inventory::addItem` 表示 `Inventory` 类里的成员函数 `addItem`。
+外部代码可以调用 `public` 下的方法，不能直接给 `private` 下的 `t1.a_` 赋值。Lab 1 还用到 `protected`。例如战士可以在自己的成员函数里调用继承来的 `setHp`，竞技场却不能随意调用它。
+
+### 从头文件找到要写的方法
+
+打开 [Inventory.hpp](../lab1-cpp-oop/include/Inventory.hpp) 和 [Inventory.cpp](../lab1-cpp-oop/src/Inventory.cpp)。头文件给出类声明，源文件给出成员函数定义。下面只摘出两个方法，省略了其余成员。
 
 ```cpp
 // Inventory.hpp
@@ -83,23 +90,27 @@ int Inventory::countOf(const std::string& name) const { /* ... */ }
 }
 ```
 
-注意两条语法细节：在 `.hpp` 里写了默认参数（`int count = 1`），在 `.cpp` 写实现时**不要再重复写**默认值；另外，如果在成员函数前加了 `static`（例如 `static std::optional<std::string> duel(...)`），表示它属于整个类本身、没有隐式 `this` 指针，无需创建对象即可通过 `Arena::duel(...)` 直接调用，在 `.cpp` 里实现时同样不要再重复写 `static`。
+`#pragma once` 防止同一头文件被重复包含。`namespace dungeon` 把实验里的名字放在一起，标准库则使用 `std`。作用域运算符 `::` 告诉编译器去哪里找名字。`std::string` 属于标准库，`Inventory::addItem` 属于背包类。
 
----
+对照两段代码，默认参数 `count = 1` 只在声明里写一次，`countOf` 末尾的 `const` 却要在两处都写。后面遇到 `static` 成员函数时也留意这一点。`static` 只在类内声明时写。这样的函数没有 `this`，所以不用先创建竞技场就能调用 `Arena::duel(a, b)`。
 
-## 2. 引用、标准库容器与 `std::optional`
+## 2. 看懂背包的参数和返回值
 
-### 引用（Reference）
+### `const std::string& name` 中的 `&`
 
-C++ 的引用 `T&` 可以看作“绑定到已有对象的别名”：定义时必须绑定、不能为 `nullptr`（C++ 里的空指针，用来替代旧 C 代码里本质上是整数 `0` 的 `NULL`）、访问成员直接用 `.`。函数传参按下面三条选即可：
+C++ 的引用 `T&` 为已有对象起了另一个名字。定义时就要绑定对象，用 `.` 访问成员。看看 Lab 1 里这三种传参方式。
 
-- `int`、`double`、`bool` 这类小类型：按值传递。
-- `std::string`、`std::vector`、`std::map` 等大对象，函数只读不改：一律传常引用 `const T&`（零拷贝且禁止误改）。
-- 函数需要修改传入对象（例如 `Arena::duel(Entity& a, Entity& b)` 让双方互相扣血）：传普通引用 `T&`。
+| 参数 | 调用时发生什么 |
+| --- | --- |
+| `int count` | 复制一个整数。改变局部的 `count` 不影响传入的变量 |
+| `const std::string& name` | 只读地使用调用者的字符串，传参时不用复制整个字符串 |
+| `Entity& a` | 使用调用者的角色。决斗中扣掉的生命值，调用者也看得到 |
+
+当需要表示“没有指向任何对象”时，可以使用值为 `nullptr` 的指针。普通引用需要绑定到有效对象。
 
 ### `std::string`、`std::vector`、`std::map` 与 `std::set`
 
-现代 C++ 把字符串拼接和动态数组内存管理全部交给标准库（STL），离开作用域自动释放：
+在 `Entity::describe` 中，你要把角色名和两个整数拼成一行。可以用 `std::ostringstream` 把各部分依次写入内存，再用 `str()` 取出结果。下面假设 `role` 和 `name` 是两个字符串变量。
 
 ```cpp
 #include <sstream>
@@ -110,16 +121,16 @@ oss << role << " " << name << " (HP: " << 80 << "/" << 80 << ")";
 std::string desc = oss.str();
 ```
 
-`std::cout`（需要 `#include <iostream>`）也是类似的流对象，区别在于它把 `<<` 写入的内容打印到终端屏幕。`std::string` 最常用的几个成员函数是 `empty()`（是否为空）、`size()`（字符长度）、`substr(pos, len)`（截取子串）和 `find(sub)`（查找子串位置，找不到时返回 `std::string::npos`）。
+`std::cout`（需要 `#include <iostream>`）也是类似的流对象，区别在于它把 `<<` 写入的内容打印到终端屏幕。`std::string` 最常用的几个成员函数是 `empty()`（是否为空）、`size()`（字节数）、`substr(pos, len)`（截取子串）和 `find(sub)`（查找子串位置，找不到时返回 `std::string::npos`）。
 
-本课程高频使用的四个容器：
+选容器时，先看你要怎样取出数据。
 
 - `std::vector<T>`：连续内存的动态数组（`push_back`、`size`、`empty`）。
-- `std::map<K, V>`：按键（Key）严格升序排列的键值映射（查找复杂度 `O(log n)`）。Lab 1 的 `Inventory::listItems()` 和 Gitlet 的 `status` 都靠它天然输出字典序。
+- `std::map<K, V>`：按键（Key）严格升序排列的键值映射（查找复杂度 `O(log n)`）。Lab 1 的 `Inventory::listItems()` 和 Gitlet 的 `status` 都可以利用这个顺序。
 - `std::set<T>`：有序且自动去重的集合（适合 Gitlet 的待删除文件名列表）。
 - `std::unordered_set<T>` / `std::unordered_map<K, V>`：基于哈希表的无序集合/映射，适合只需要快速判断“某个元素是否出现过”、不关心排列顺序的场景。
 
-使用 `std::map` 做只读查询时要小心一个经典报错：`items_[name]` 在 `const` 成员函数里无法通过编译。原因是方括号 `[]` 在键不存在时会自动往 `map` 里插入一条默认值，不属于只读操作。只读查询应当改用 `find()`：
+假设背包里没有药水，调用一次 `countOf("Potion")` 之后，清单里应该多一项数量为 0 的药水吗？`items_[name]` 在找不到键时会插入一项，这也解释了为什么它在 `const` 成员函数中无法通过编译。只想查找时可以用 `find()`。
 
 ```cpp
 int Inventory::countOf(const std::string& name) const {
@@ -131,9 +142,9 @@ int Inventory::countOf(const std::string& name) const {
 }
 ```
 
-这里的 `it` 叫**迭代器（Iterator）**，初学时可以把它理解成指向容器里某一条记录的指针：`find()` 没找到时会返回末尾哨兵 `items_.end()`；找到了就用 `it->first` 取键、用 `it->second` 取值；需要删除该条目时，可以直接调用 `items_.erase(it)`。
+`it` 是一个迭代器，表示容器中的位置。没找到时，`find` 返回 `items_.end()`。先排除这种情况，再用 `it->first` 取键、`it->second` 取值。在允许修改背包的方法里，还可以用 `items_.erase(it)` 删除找到的条目。
 
-遍历容器时，C++ 提供了简洁的范围 `for` 循环。比如遍历一个整数数组，不需要再手写下标 `i`：
+如果需要依次访问每一项，可以用范围 `for` 循环。先看一个整数数组的例子。
 
 ```cpp
 std::vector<int> nums = {10, 20, 30};
@@ -154,9 +165,9 @@ for (const auto& [name, count] : items_) {
 
 ### 用 `std::optional` 表示“可能没有结果”
 
-假设函数 `Arena::duel(Entity& a, Entity& b)` 最多打 100 回合：如果分出胜负，返回胜者名字；如果平局呢？在旧代码里，人常把胜者名和特殊约定混成一个 `std::string`（比如约定平局返回 `"Draw"`）。可万一竞技场里真的有个战士名字就叫 `"Draw"`，调用方立刻分不清他到底是赢了还是打平了。
+假设决斗打满 100 回合，双方都还活着。你决定让 `duel` 返回字符串 `"Draw"` 表示平局。可如果有位战士就叫 Draw，他赢了比赛时，调用者该怎样区分这两种结果？
 
-C++17 提供了 `<optional>` 里的 `std::optional<T>`，专门用类型系统把“正常值”和“空值”分开：
+`std::optional<std::string>` 有两种状态。有值时，里面是胜者的名字，哪怕名字恰好是 `"Draw"`。没有胜者时，返回 `std::nullopt`。
 
 ```cpp
 #include <optional>
@@ -170,20 +181,20 @@ if (winner.has_value()) {
 }
 ```
 
-当平局或没有存活者时，函数直接写 `return std::nullopt;`；当需要给空结果一个默认值打印时，可以直接调用 `winner.value_or("None")`。后续在 Gitlet 里写“查找某个文件或 Commit 是否存在”时，`std::optional` 同样很好用。
+`has_value()` 为真时才能用 `*winner` 取出名字。如果只想显示结果，可以像演示程序那样写 `winner.value_or("None")`。这里的 `"None"` 只决定屏幕上显示什么。
 
----
+## 3. 为什么竞技场不用判断角色的种类
 
-## 3. 轻量面向对象：继承与多态
-
-在 Lab 1 的竞技场里，我们有 `Warrior`（战士）和 `Goblin`（哥布林）两种角色，它们都继承自共同的抽象基类 `Entity`（`class Warrior : public Entity`）。子类的构造函数必须在初始化列表里先初始化基类部分：
+战士和哥布林都继承自 `Entity`。以 `class Warrior : public Entity` 为例，战士有角色共有的名字、生命值、攻击力，还多了一项护甲值。构造函数先初始化基类，再初始化护甲。
 
 ```cpp
 Warrior::Warrior(std::string name, int maxHp, int attack, int armor)
-    : Entity(name, maxHp, attack), armor_(armor) {}
+    : Entity(std::move(name), maxHp, attack), armor_(armor) {}
 ```
 
-为什么需要多态？假设 `Arena` 要在同一个循环里对所有战士和哥布林调用 `computeDamage()`，但不同职业算伤害的方式完全不同。如果用“基类引用或指针”指向实际创建好的子类对象，并在基类接口上标注 `virtual`，C++ 就会在运行时根据对象的真实类型动态选择对应的函数实现：
+决斗中，`a` 的类型是 `Entity&`，代码只写一次 `a.computeDamage()`。如果 `a` 引用的是战士，就调用战士的方法。换成哥布林，就用哥布林的方法。这个行为叫**多态**。
+
+下面用鸟叫声做例子。假设把一只鸭子传给 `allTalk`，它会打印 `tweet` 还是 `quack`？
 
 ```cpp
 class Bird {
@@ -203,30 +214,34 @@ public:
 };
 
 void allTalk(Bird& b) {
-    b.talk();   // 运行时分别输出 bawwk 和 quack
+    b.talk();
 }
 ```
 
-关于继承和多态，做 Lab 1 只需要记住五条实用规则：
+```cpp
+Duck duck;
+allTalk(duck);       // quack
+Bird copy = duck;
+allTalk(copy);       // tweet
+```
 
-1. **必须通过基类指针或引用触发多态**：如果写成按值赋值 `Duck d; Bird b = d;`，多余的子类字段会被直接裁掉（只保留基类那一半，常称对象切片），动态绑定也会失效。
-2. **`virtual` 与 `override`**：在基类声明处加 `virtual`，在子类重写函数末尾加 `override`（这样一旦漏写 `const` 或参数类型不对，编译器会立刻报错提醒，而不是静默失效）。在 `.cpp` 写实现时同样不要重复写 `virtual` 或 `override`。
-3. **析构函数也要写 `virtual`**：多态基类几乎总是写 `virtual ~Entity() = default;`（这里的 `= default` 表示让编译器自动生成默认析构实现），保证以后通过基类指针销毁子类对象时，子类的析构逻辑也能正确执行。
-4. **纯虚函数与抽象类**：像 `virtual int computeDamage() const = 0;` 这样带 `= 0` 的函数叫纯虚函数（表示基类不提供实现，留给子类各自实现，注意和上面“生成默认实现”的 `= default` 区分）。包含纯虚函数的类叫抽象类，不能直接创建 `Entity` 对象，但可以用 `Entity&` 或 `std::unique_ptr<Entity>` 指向实现了全部纯虚函数的子类。
-5. **在子类中复用基类函数**：`Warrior::takeDamage(int dmg)` 减免护甲后想调用基类 `Entity` 的扣血逻辑，必须显式加上类名限定：
-   ```cpp
-   Entity::takeDamage(reduced);   // 写对：调用基类版本；直接写 takeDamage(...) 会无限递归
-   ```
+第一次调用通过 `Bird&` 引用了原来的鸭子。第二次传入的是新建的 `Bird` 对象，它只复制了鸭子里的基类部分。这叫**对象切片**。要保留原对象的类型，可以通过基类引用或指针访问它。
 
----
+再打开 [Entity.hpp](../lab1-cpp-oop/include/Entity.hpp)，看几处声明。
 
-## 4. 动态内存、RAII 与 `std::unique_ptr`
+- `virtual` 让程序根据实际对象选择实现。派生类写上 `override` 后，编译器会检查它是否真的重写了基类的方法。例如漏掉末尾的 `const` 就会报错。两者都不需要在类外的定义中重复写。
+- `virtual int computeDamage() const = 0;` 声明了纯虚函数。`Entity` 是抽象类，不能直接创建实例。战士和哥布林各自实现了它。
+- `virtual ~Entity() = default;` 要求编译器生成默认析构函数。这里的 `virtual` 保证了通过基类指针销毁角色时，也会调用派生类的析构函数。
 
-回到 `Arena`：因为不能写 `std::vector<Entity>`（抽象类不能实例化），竞技场需要把动态创建的 `Warrior` 和 `Goblin` 放进一个容器里。在旧式 C/C++ 里用裸 `new` / `delete`，只要函数中间提前 `return` 或抛出异常就极易内存泄漏。
+战士受到攻击时要先减去护甲，再沿用基类的扣血逻辑。在 `Warrior::takeDamage` 中，要写 `Entity::takeDamage(reduced)`。少了 `Entity::`，调用的就是正在执行的那个函数。
 
-现代 C++ 用 **RAII（Resource Acquisition Is Initialization）** 解决这个问题：把堆内存的生命周期绑定到一个栈上的管理对象，C++ 保证栈对象离开大括号作用域时一定自动调用析构函数清理资源（`std::string` 和 `std::vector` 内部就是靠它自动释放内存的）。
+## 4. 谁负责释放竞技场中的角色
 
-针对单个堆对象，标准库 `<memory>` 提供了独占所有权的智能指针 `std::unique_ptr<T>`。创建对象时直接用 `std::make_unique`，全程无需手写 `new` 和 `delete`：
+决斗只需要临时访问两名角色，竞技场却要把他们一直保存到比赛结束。怎样让这两种关系在代码中看得出来？
+
+`std::unique_ptr<T>` 表示独占所有权。管理对象销毁时，它负责释放所持有的资源。这种把资源的使用期限和对象的生命周期绑在一起的做法叫 RAII。局部对象在正常返回或异常展开时都会析构，无须在每个返回点手动清理。
+
+把不同角色放在同一个容器里时，可以让容器保存 `std::unique_ptr<Entity>`。用 `std::make_unique` 创建角色，再把所有权交给容器。
 
 ```cpp
 #include <memory>
@@ -243,18 +258,16 @@ fighters.push_back(std::move(goblin));     // 正确：把所有权转移给 fig
 
 ![std::unique_ptr 独占所有权与 std::move 移交](images/cpp-unique-ptr-move.svg)
 
-遍历 `std::vector<std::unique_ptr<Entity>>` 时，记得加引用避免拷贝：`for (const auto& e : entities_)`（访问指向的角色成员直接像普通指针一样写 `e->isAlive()`）。至于函数签名上的所有权约定也很直观：
+把 `goblin` 移入容器之后，`goblin` 已经是空指针。角色仍然活着，由 `fighters` 中的智能指针持有。遍历时用 `for (const auto& e : entities_)` 避免复制智能指针，调用 `e->isAlive()` 判断角色是否存活。
 
-- `Arena::addEntity(std::unique_ptr<Entity> entity)`：接收 `unique_ptr`，表示接管这个对象的生命周期（判空 `if (entity)` 后再 `std::move` 存进 `entities_`）。
-- `Arena::duel(Entity& a, Entity& b)`：接收普通引用 `Entity&`，表示只是临时借用两个角色打一场决斗，不接管生命周期。在 `Arena::battleRoyale()` 中需要边遍历边暂存找到的前两位存活者，可以用 `e.get()` 从 `unique_ptr` 取出临时观察指针 `Entity*` 存进局部变量（如 `Entity* first = e.get();`），找齐两位后再解引用 `*first` 传给 `duel`。
+回头看 [Arena.hpp](../lab1-cpp-oop/include/Arena.hpp) 的两个接口。
 
----
+- `addEntity(std::unique_ptr<Entity> entity)` 接管角色。确认指针非空后，用 `std::move` 把它移入 `entities_`。
+- `duel(Entity& a, Entity& b)` 只借用两个角色。寻找前两位存活者时，可以用 `Entity* first = e.get();` 暂时记下位置。确认找齐两人后，再用 `*first` 这样的引用传给 `duel`。借用期间要保证角色仍然存在。
 
-## 5. 遇到编译报错或测试失败时怎么办
+## 5. 只检查刚改过的部分
 
-C++ 编译器报错有时一屏几十行，往上翻到**第一条 `error:`** 优先修好它，后面的连锁报错往往会跟着全部消失。
-
-跑 Lab 1 测试时，除了用 `python3 scripts/run_tests.py --lab lab1` 跑全套测试，也可以先重新编译测试程序，再传入关键词单独运行某个用例（注意改完代码后必须先重新编译，否则跑到的还是旧程序）：
+编译失败时，先找第一条 `error:`，看看它指向哪个文件、哪一行。如果编译通过了，刚写完战士的护甲逻辑，可以只运行名称里包含 `Warrior` 的测试。每次改完源码都要重新编译。下面是通过时的输出。
 
 ```console
 $ cmake -S . -B build/lab1 -DCOURSE_LAB=lab1
@@ -265,4 +278,4 @@ $ ./build/lab1/lab1-cpp-oop/lab1_public_tests "Warrior"
 Summary: 1 passed, 0 failed, 3 skipped
 ```
 
-现在可以打开 [lab1-cpp-oop/README.md](../lab1-cpp-oop/README.md)，动手完成 Lab 1。
+回到 [Lab 1 题面](../lab1-cpp-oop/README.md)查看各方法的要求。在课程根目录运行 `python3 scripts/run_tests.py --lab lab1` 可以检查整个实验。

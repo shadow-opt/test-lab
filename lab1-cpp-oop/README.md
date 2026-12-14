@@ -1,79 +1,84 @@
-# Lab 1: C++17 核心与轻量面向对象（Mini Text Dungeon）
+# Lab 1 · Mini Text Dungeon
 
-- 预计耗时：1 到 2 天
-- 前置阅读：[02. 从 C 到现代 C++17 与轻量面向对象](../docs/02-cpp-from-c-and-oop.md)
-- 核心练习内容：类封装、构造函数初始化列表、STL 容器、`const` 正确性、`std::optional`、虚函数多态、`std::unique_ptr` 与 `std::move`（请不要使用裸 `new` 和 `delete`）。
+打开 [src/main.cpp](src/main.cpp)。战士 Arthur 和两只哥布林 Grik、Brik 依次进入竞技场。Arthur 先和 Grik 决斗，胜者再和 Brik 交手。谁能留到最后？
 
----
+程序已经写好了这场比赛的开头和结尾。你的任务是补全 `src/` 中的 `TODO`，让角色能攻击、受伤，按规则决出胜负。程序还会单独检查一个背包，背包里的物品不参与战斗。
 
-## 1. 骨架文件导览与建议推进顺序
+[第 02 讲](../docs/02-cpp-from-c-and-oop.md)介绍了会用到的 C++17 语法。类的接口都在 [include/](include/) 中，无需修改。建议按下面的顺序实现这三个文件。
 
-`lab1-cpp-oop/` 目录结构如下：
-- `include/`：类声明头文件（`Inventory.hpp`、`Entity.hpp`、`Arena.hpp`），已提供完整接口，无需修改。
-- `src/Inventory.cpp`：背包类实现（`std::map`、`std::vector`）。
-- `src/Entity.cpp`：基类 `Entity` 与两个派生类 `Warrior`、`Goblin` 的实现。
-- `src/Arena.cpp`：竞技场实现，用 `std::vector<std::unique_ptr<Entity>>` 管理角色所有权并调度决斗。
-- `src/main.cpp`：演示程序 `dungeon_demo` 的入口，可直接用来直观查看大乱斗效果。
+## 1. 背包 · [Inventory.cpp](src/Inventory.cpp)
 
-为了降低上手难度，建议按从简单到复杂的顺序补全 `src/` 中的 `TODO`：
-1. 先实现 `src/Inventory.cpp`（只需用到 `std::map` 和 `std::vector`）。
-2. 再实现 `src/Entity.cpp`（练习基类/派生类、成员初始化列表与虚函数重写）。
-3. 最后实现 `src/Arena.cpp`（练习 `std::unique_ptr` 所有权转移、多态调用与 `std::optional` 返回值）。
+背包里有两瓶 `Potion` 和一瓶 `Elixir`。此时共有三件物品，按名称排列的清单却只有两项，`Elixir` 排在前面。用掉两瓶 `Potion` 后，清单上就只剩 `Elixir` 了。
 
----
+请用 `std::map<std::string, int>` 保存名称和数量。各方法的参数和返回类型见 [Inventory.hpp](include/Inventory.hpp)。
 
-## 2. 接口规格说明
+| 方法 | 行为 |
+| --- | --- |
+| `addItem(name, count)` | 累加数量，省略 `count` 时加 1。名称为空或 `count <= 0` 时什么也不做 |
+| `useItem(name)` | 有库存时减 1，减到 0 就删除该条目，返回 `true`。没有库存时返回 `false` |
+| `countOf(name) const` | 返回该物品的数量，查不到时返回 `0` |
+| `totalItems() const` | 返回所有物品的总件数 |
+| `listItems() const` | 返回 `std::vector<std::pair<std::string, int>>`，每项是名称和数量，按名称字典序升序排列 |
 
-所有类声明位于 `include/` 目录下，请补全 `src/` 中对应的 `TODO`。
+## 2. 角色 · [Entity.cpp](src/Entity.cpp)
 
-### 2.1 `Inventory`（`src/Inventory.cpp`）
+[Entity.hpp](include/Entity.hpp) 里定义了抽象基类 `Entity` 和两个派生类。构造函数和 `role()` 已经写好。先处理所有角色共有的行为，再处理护甲和狂暴。
 
-使用 `std::map<std::string, int>` 维护物品名称与数量：
-- `addItem(const std::string& name, int count = 1)`：若 `name` 为空或 `count <= 0` 则忽略；否则累加对应物品数量。
-- `useItem(const std::string& name)`：若物品存在且数量大于 0，将数量减 1 并返回 `true`（若减至 0，则从 `items_` 中删除该键）；否则返回 `false`。
-- `countOf(const std::string& name) const`：返回指定物品数量，不存在则返回 `0`。
-- `totalItems() const`：返回所有物品的总件数。
-- `listItems() const`：返回按物品名称字典序升序排列的 `std::vector<std::pair<std::string, int>>`。
+### 所有角色
 
-### 2.2 `Entity` 及派生类（`src/Entity.cpp`）
+- `takeDamage(dmg)` 只在 `dmg > 0` 时扣除相应的生命值，最低为 0。
+- `heal(amount)` 只治疗仍然存活的角色，且 `amount` 必须为正。生命值不能超过 `maxHp()`。阵亡的角色不能靠治疗复活。
+- `describe() const` 返回 `"<role> <name> (HP: <hp>/<maxHp>)"`。例如，刚入场的 Arthur 应当显示为 `Warrior Arthur (HP: 60/60)`。
 
-`src/Entity.cpp` 中已提供 `Entity::setHp(int newHp)` 保护函数（会自动将生命值限制在 `0` 到 `maxHp_` 之间），`takeDamage` 和 `heal` 可以直接调用它来更新血量。
+已有的 `setHp(int newHp)` 会把生命值限制在 `0` 到 `maxHp_` 之间。
 
-- `Entity`（抽象基类）：
-  - `takeDamage(int dmg)`：若 `dmg > 0`，生命值减少 `dmg`，下限为 `0`（可直接调用 `setHp(hp() - dmg)`）；若 `dmg <= 0` 则不扣血。
-  - `heal(int amount)`：若角色当前存活（`isAlive()`）且 `amount > 0`，生命值增加 `amount`，上限为 `maxHp_`（可直接调用 `setHp(hp() + amount)`）。已阵亡角色不可被治疗。
-  - `describe() const`：返回格式为 `"<role> <name> (HP: <hp>/<maxHp>)"`，例如 `"Warrior Arthur (HP: 100/100)"`。
-- `Warrior`：
-  - `role()` 返回 `"Warrior"`；`computeDamage()` 返回基础攻击力 `attack()`。
-  - 重写 `takeDamage(int dmg)`：若 `dmg <= 0` 不扣血；否则受护甲 `armor_` 减免，实际扣血为 `std::max(1, dmg - armor_)`（任何正伤害至少扣除 1 点生命值）。复用基类扣血逻辑时请显式写成 `Entity::takeDamage(...)`；如果直接写 `takeDamage(...)`，会再次调用 `Warrior::takeDamage` 导致无限递归。
-- `Goblin`：
-  - `role()` 返回 `"Goblin"`。
-  - `computeDamage()`：当生命值严格小于最大生命值的一半（即 `hp() * 2 < maxHp()`）时进入狂暴，返回 `attack() * 2`；否则返回 `attack()`。
+### 战士 Warrior
 
-### 2.3 `Arena`（`src/Arena.cpp`）
+`role()` 返回 `"Warrior"`，`computeDamage()` 返回基础攻击力 `attack()`。
 
-使用 `std::vector<std::unique_ptr<Entity>>` 管理参战者：
-- `addEntity(std::unique_ptr<Entity> entity)`：若 `entity` 非空，使用 `std::move` 移入 `entities_`；若为 `nullptr` 则忽略。
-- `countAlive() const`：统计当前存活的参战者数量。
-- `Arena::duel(Entity& a, Entity& b)`：回合制单挑（最多进行 100 回合），返回 `std::optional<std::string>`：
-  - 若开战前一方已阵亡而另一方存活，直接返回存活者的 `name()`；若双方均已阵亡，返回 `std::nullopt`。
-  - 每回合：`a` 先对 `b` 造成 `a.computeDamage()` 点伤害；若 `b` 仍存活，则 `b` 反击对 `a` 造成 `b.computeDamage()` 点伤害。
-  - 任一方阵亡时立刻结束并返回胜者的 `name()`；若 100 回合结束后双方依然存活（平局），返回 `std::nullopt`。
-- `battleRoyale()`：反复按 `entities_` 中的存放顺序选取前两位存活者调用 `duel`，直到场上存活人数不超过 1 人，返回 `std::optional<std::string>`：
-  - 如果一场决斗返回 `std::nullopt`（平局僵持），为避免反复选取同一对参战者导致死循环，应立即终止大乱斗并返回 `std::nullopt`。
-  - 正常结束时，若恰有 1 位存活者，返回其 `name()`；若没有存活者，返回 `std::nullopt`。
+战士受伤时先看传入的伤害。`dmg <= 0` 时不扣血。正伤害经过护甲减免后，实际扣血量为 `std::max(1, dmg - armor_)`。例如护甲为 4 的 Arthur 受到 3 点伤害，仍要扣 1 点血。
 
----
+在 `Warrior::takeDamage` 中调用基类方法时写全 `Entity::takeDamage(...)`。直接写 `takeDamage(...)` 会再次调用战士自己的方法。
 
-## 3. 编译与自测
+### 哥布林 Goblin
 
-在仓库根目录运行公开单元测试：
+`role()` 返回 `"Goblin"`。生命值**严格低于一半**时，`computeDamage()` 返回 `attack() * 2`，否则返回 `attack()`。可以用 `hp() * 2 < maxHp()` 判断。
+
+试算一下 Grik 的情况。它的生命值上限是 45，攻击力是 9。还剩 23 点血时它打出 9 点伤害，剩 22 点时就能打出 18 点。若先做整数除法 `45 / 2`，会漏掉哪一种情况？
+
+## 3. 竞技场 · [Arena.cpp](src/Arena.cpp)
+
+[Arena.hpp](include/Arena.hpp) 用 `std::vector<std::unique_ptr<Entity>>` 保存参战者。请用智能指针管理角色，不要手写 `new` 和 `delete`。
+
+- `addEntity(entity)` 收到空指针就忽略，否则用 `std::move` 把角色移入 `entities_`。
+- `countAlive() const` 只数还活着的角色。阵亡者即使仍在容器里，也不计入这个数。
+
+### 一场决斗 · `Arena::duel(Entity& a, Entity& b)`
+
+返回类型为 `std::optional<std::string>`。有胜者就返回其 `name()`，没有胜者就返回 `std::nullopt`。
+
+1. 开打前先检查双方。只有一方存活时直接返回其名字，双方都已阵亡时返回 `std::nullopt`。
+2. 每回合由 `a` 先攻，`b` 承受 `a.computeDamage()` 点伤害。若 `b` 阵亡，决斗立即结束。
+3. 存活的 `b` 以**受击后的生命值**计算 `b.computeDamage()`，对 `a` 造成伤害。若 `a` 阵亡，决斗立即结束。
+4. 最多打 100 回合。第 100 回合结束后双方仍存活，就算平局。
+
+例如 Arthur 第一次攻击 Grik 后，Grik 还剩 31 点血。第二次挨打后只剩 17 点。它在这一回合的反击就已经能享受狂暴加成。
+
+### 整场比赛 · `battleRoyale()`
+
+按 `entities_` 的存放顺序找到前两位存活者，依次作为 `a`、`b` 交给 `duel`。决斗结束后保留各自剩余的生命值，从容器开头重新找前两位存活者。
+
+如果一场决斗打平，立即返回 `std::nullopt`。否则下一次还会选中同一对角色。场上只剩一人时返回其名字，无人存活时返回 `std::nullopt`。
+
+## 4. 编译与自测
+
+在课程根目录运行全部 Lab 1 公开测试。
 
 ```bash
 python3 scripts/run_tests.py --lab lab1
 ```
 
-如果只想单独运行某一部分测试，可以先重新编译测试程序，再向 `lab1_public_tests` 传入测试名过滤关键词（例如只测背包模块）：
+刚写完背包时，也可以先只跑名称中带 `Inventory` 的测试。每次修改源码后都要重新编译。
 
 ```bash
 cmake -S . -B build/lab1 -DCOURSE_LAB=lab1
@@ -81,7 +86,7 @@ cmake --build build/lab1 --target lab1_public_tests
 ./build/lab1/lab1-cpp-oop/lab1_public_tests "Inventory"
 ```
 
-也可以运行附带的演示程序查看运行效果：
+最后回到开头那场比赛。运行演示程序，看看结果和你推算的是否相同。
 
 ```bash
 cmake -S . -B build/lab1 -DCOURSE_LAB=lab1
@@ -89,7 +94,7 @@ cmake --build build/lab1 --target dungeon_demo
 ./build/lab1/lab1-cpp-oop/dungeon_demo
 ```
 
-全部实现正确时，`dungeon_demo` 的预期输出为：
+预期输出如下。
 
 ```text
 === Mini Text Dungeon Arena ===
@@ -98,4 +103,4 @@ Champion: Arthur
 Inventory total items: 3
 ```
 
-全部通过后，可以继续阅读 [03. CMake、文件系统与对象持久化](../docs/03-cmake-filesystem-persistence.md)。
+按[交卷指南](../docs/05-submit.md)保存并推送这一阶段的实现。接下来读[第 03 讲](../docs/03-cmake-filesystem-persistence.md)，准备写 Gitlet。
