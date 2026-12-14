@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="344" viewBox="0 0 760 344" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" role="img">
+<title>切换分支时，检查和写入的先后顺序</title>
+<defs>
+<marker id="a243140" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#243140"/></marker>
+<marker id="aa64124" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#a64124"/></marker>
+<marker id="a195b94" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#195b94"/></marker>
+<marker id="a08665d" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#08665d"/></marker>
+<marker id="a8a99a6" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#8a99a6"/></marker>
+</defs>
+<rect width="760" height="344" fill="white"/>
+<text x="186" y="34" text-anchor="middle" font-size="17" fill="#243140">逐个检查，逐个写入</text>
+<text x="96" y="74" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">wug.txt</text>
+<text x="273" y="74" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">z.txt</text>
+<rect x="32" y="86" width="131" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="97.5" y="112" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">Plan B</text>
+<rect x="208" y="86" width="130" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="273" y="112" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">notes</text>
+<text x="186" y="151" text-anchor="middle" font-size="16" fill="#243140">写入 wug.txt</text>
+<rect x="32" y="167" width="131" height="40" fill="#fff0e7" stroke="#a64124" stroke-width="1.4"/>
+<text x="97.5" y="193" text-anchor="middle" font-size="17" fill="#a64124" font-family="Consolas, monospace">Plan A</text>
+<rect x="208" y="167" width="130" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="273" y="193" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">notes</text>
+<text x="186" y="232" text-anchor="middle" font-size="16" fill="#243140">发现 z.txt 已存在</text>
+<rect x="32" y="248" width="131" height="40" fill="#fff0e7" stroke="#a64124" stroke-width="1.4"/>
+<text x="97.5" y="274" text-anchor="middle" font-size="17" fill="#a64124" font-family="Consolas, monospace">Plan A</text>
+<rect x="208" y="248" width="130" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="273" y="274" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">notes</text>
+<text x="186" y="321" text-anchor="middle" font-size="16" fill="#a64124">切换失败，已有文件被覆盖</text>
+<text x="562" y="34" text-anchor="middle" font-size="17" fill="#243140">先检查全部文件，再决定是否写入</text>
+<text x="472" y="74" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">wug.txt</text>
+<text x="649" y="74" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">z.txt</text>
+<rect x="408" y="86" width="131" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="473.5" y="112" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">Plan B</text>
+<rect x="584" y="86" width="130" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="649" y="112" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">notes</text>
+<text x="562" y="151" text-anchor="middle" font-size="16" fill="#243140">检查 wug.txt</text>
+<rect x="408" y="167" width="131" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="473.5" y="193" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">Plan B</text>
+<rect x="584" y="167" width="130" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="649" y="193" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">notes</text>
+<text x="562" y="232" text-anchor="middle" font-size="16" fill="#243140">发现 z.txt 已存在</text>
+<rect x="408" y="248" width="131" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="473.5" y="274" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">Plan B</text>
+<rect x="584" y="248" width="130" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="649" y="274" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">notes</text>
+<text x="562" y="321" text-anchor="middle" font-size="16" fill="#08665d">切换失败，原文件保留</text>
+<path d="M380 15 V330" fill="none" stroke="#8a99a6" stroke-width="1.8"/>
+</svg>

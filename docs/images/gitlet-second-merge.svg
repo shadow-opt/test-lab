@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="277" viewBox="0 0 760 277" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" role="img">
+<title>C4 和 C5 都能沿一条边到达 C3</title>
+<defs>
+<marker id="a243140" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#243140"/></marker>
+<marker id="aa64124" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#a64124"/></marker>
+<marker id="a195b94" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#195b94"/></marker>
+<marker id="a08665d" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#08665d"/></marker>
+<marker id="a8a99a6" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#8a99a6"/></marker>
+</defs>
+<rect width="760" height="277" fill="white"/>
+<circle cx="665" cy="139" r="24" stroke-width="1.8" stroke="#243140" fill="#ffffff"/>
+<text x="665" y="145" text-anchor="middle" font-size="18" fill="#243140" font-family="Consolas, monospace">C0</text>
+<circle cx="542" cy="139" r="24" stroke-width="1.8" stroke="#243140" fill="#ffffff"/>
+<text x="542" y="145" text-anchor="middle" font-size="18" fill="#243140" font-family="Consolas, monospace">C1</text>
+<circle cx="389" cy="69" r="24" stroke-width="1.8" stroke="#243140" fill="#ffffff"/>
+<text x="389" y="75" text-anchor="middle" font-size="18" fill="#243140" font-family="Consolas, monospace">C2</text>
+<circle cx="389" cy="206" r="24" stroke-width="1.8" stroke="#08665d" fill="#e6f5f0"/>
+<text x="389" y="212" text-anchor="middle" font-size="18" fill="#08665d" font-family="Consolas, monospace">C3</text>
+<circle cx="222" cy="69" r="24" stroke-width="1.8" stroke="#243140" fill="#ffffff"/>
+<text x="222" y="75" text-anchor="middle" font-size="18" fill="#243140" font-family="Consolas, monospace">C4</text>
+<circle cx="222" cy="206" r="24" stroke-width="1.8" stroke="#243140" fill="#ffffff"/>
+<text x="222" y="212" text-anchor="middle" font-size="18" fill="#243140" font-family="Consolas, monospace">C5</text>
+<rect x="20" y="49" width="116" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="78" y="75" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">master</text>
+<rect x="20" y="186" width="116" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="78" y="212" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">dev</text>
+<path d="M136 69 L196 69" fill="none" stroke="#195b94" stroke-width="1.8" marker-end="url(#a195b94)"/>
+<path d="M136 206 L196 206" fill="none" stroke="#195b94" stroke-width="1.8" marker-end="url(#a195b94)"/>
+<path d="M247 69 L363 69" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<path d="M247 206 L363 206" fill="none" stroke="#08665d" stroke-width="1.8" marker-end="url(#a08665d)"/>
+<path d="M241 85 L368 190" fill="none" stroke="#08665d" stroke-width="1.8" marker-end="url(#a08665d)"/>
+<path d="M413 80 L518 128" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<path d="M413 196 L518 150" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<path d="M567 139 L639 139" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<text x="315" y="53" text-anchor="middle" font-size="15" fill="#243140">第一父提交</text>
+<text x="253" y="151" text-anchor="middle" font-size="15" fill="#08665d">第二父提交</text>
+<text x="389" y="259" text-anchor="middle" font-size="16" fill="#08665d">最近的公共祖先</text>
+<text x="607" y="185" text-anchor="middle" font-size="15" fill="#243140">较早的公共祖先</text>
+</svg>

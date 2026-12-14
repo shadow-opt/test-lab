@@ -1,6 +1,6 @@
 # Lab 1 · Mini Text Dungeon
 
-打开 [src/main.cpp](src/main.cpp)。战士 Arthur 和两只哥布林 Grik、Brik 依次进入竞技场。Arthur 先和 Grik 决斗，胜者再和 Brik 交手。谁能留到最后？
+打开 [src/main.cpp](src/main.cpp)。战士 Arthur 和两只哥布林 Grik、Brik 依次进入竞技场。Arthur 先和 Grik 决斗，胜者再和 Brik 交手。胜者保留上一场结束时的生命值。
 
 在课程根目录运行下面三条命令。每次想看修改后的结果，都可以重新运行这三条。
 
@@ -10,7 +10,7 @@ cmake --build build/lab1 --target dungeon_demo
 ./build/lab1/lab1-cpp-oop/dungeon_demo
 ```
 
-先看最后一行。程序明明往背包里放了三瓶药，运行初始代码却会看到 `Inventory total items: 0`。从这里开始，补全 `src/` 中的 `TODO`。等背包能数对物品，再回过头来写比赛。背包里的药不参与战斗。
+先看最后一行。`main` 调用了两次 `addItem`，一共放入三瓶药。初始代码中这个函数还没有实现，输出为 `Inventory total items: 0`。从这里开始，补全 `src/` 中的 `TODO`。背包的实现可以单独测试。背包里的药不参与战斗。
 
 [第 02 讲](../docs/02-cpp-from-c-and-oop.md)介绍了会用到的 C++17 语法。类的接口都在 [include/](include/) 中，无需修改。建议按下面的顺序实现这三个文件。
 

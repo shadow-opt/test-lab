@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="249" viewBox="0 0 760 249" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" role="img">
+<title>练习仓库的历史以 bundle 文件的形式随外层仓库提交</title>
+<defs>
+<marker id="a243140" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#243140"/></marker>
+<marker id="aa64124" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#a64124"/></marker>
+<marker id="a195b94" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#195b94"/></marker>
+<marker id="a08665d" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#08665d"/></marker>
+<marker id="a8a99a6" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#8a99a6"/></marker>
+</defs>
+<rect width="760" height="249" fill="white"/>
+<text x="118" y="32" text-anchor="middle" font-size="17" fill="#243140">练习仓库</text>
+<text x="393" y="32" text-anchor="middle" font-size="17" fill="#243140">外层仓库</text>
+<text x="666" y="32" text-anchor="middle" font-size="17" fill="#243140">GitHub</text>
+<rect x="21" y="54" width="196" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="119" y="80" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">main</text>
+<rect x="21" y="114" width="196" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="119" y="140" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">feature/shield</text>
+<path d="M217 74 H243 V134 H217" fill="none" stroke="#195b94" stroke-width="1.8"/>
+<path d="M243 104 L292 104" fill="none" stroke="#195b94" stroke-width="1.8" marker-end="url(#a195b94)"/>
+<rect x="293" y="84" width="200" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="393" y="110" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">git_rescue.bundle</text>
+<rect x="293" y="144" width="200" height="40" fill="#ffffff" stroke="#243140" stroke-width="1.4"/>
+<text x="393" y="170" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">collect.sh</text>
+<rect x="293" y="184" width="200" height="40" fill="#ffffff" stroke="#243140" stroke-width="1.4"/>
+<text x="393" y="210" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">tokens.txt</text>
+<path d="M493 104 H517 V204 H493" fill="none" stroke="#243140" stroke-width="1.8"/>
+<path d="M493 164 H517" fill="none" stroke="#243140" stroke-width="1.8"/>
+<path d="M517 154 L598 154" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<text x="556" y="143" text-anchor="middle" font-size="15" fill="#243140" font-family="Consolas, monospace">push</text>
+<rect x="599" y="134" width="136" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="667" y="160" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">main</text>
+<text x="117" y="195" text-anchor="middle" font-size="16" fill="#195b94">导出两条分支的历史</text>
+<text x="668" y="195" text-anchor="middle" font-size="16" fill="#08665d">个人仓库</text>
+</svg>

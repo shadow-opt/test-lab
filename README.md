@@ -1,55 +1,59 @@
-# 2026 年竞技机器人队纳新 · 软件方向基础考核
+# 竞技机器人队纳新lab（软件方向基础考核）
 
-一个队友说他昨天刚提交过 `treasure.txt`。你把仓库里的提交记录从头翻到尾，连这个文件的名字都没见到。还能把它找回来吗？
+这里是一套基础知识&C++实操lab，也作为2026年竞技机器人队的纳新考核。
+**对于大一（包括降转）同学：必须完成本仓库（基础考核），算法题（进阶考核）不强制要求。**
+**对于大二同学：需要完成本仓库（基础考核）+算法题（进阶考核）（算法方向二选一）**
 
-在 Lab 0 里，你会先用 Bash 搜索一批日志，再到一个真正的 Git 仓库里找回这份文件。Lab 1 换个题目，用一场回合制比赛练习 C++。最后我们再回到开头的问题，看看一次提交究竟留下了什么。你要用 C++ 写出自己的小型版本控制系统 Gitlet。
-
-## 需要完成哪些题
-
-| 年级 | 考核范围 |
-| --- | --- |
-| 大一（包括降转） | 本仓库为必做，进阶算法题选做 |
-| 大二 | 本仓库和进阶算法题均为必做，算法方向二选一 |
-
-基础考核包括 **Lab 0、Lab 1 和 Gitlet Stage 0–2**。Gitlet Stage 3 的分支合并选做。可以提交部分成果，完成度是评价依据之一。公开测试只检查其中一部分行为，通过自测不代表录取。
-
-**请把自己的实现推送到 GitHub，确认助教能访问你提交的版本。** Lab 0 的练习仓库有独立的提交历史，需要额外导出。具体步骤见[交卷指南](docs/05-submit.md)。
+**可以部分完成，但请注意完成度当然是评价标准之一。**
 
 ## AI 使用要求
 
-可以向 AI 提问。禁止使用 AI 编写基础考核的代码，也禁止使用 AI agent 代办基础考核。
+- 禁止：
+  - 使用 AI agent 代办基础考核
+  - 使用 AI 编写基础考核的代码
+- 允许：
+  - 向 AI 提问
 
-## 从哪里开始
+## 环境要求
 
-先看[环境配置](docs/00-setup.md)，取得课程代码。如果已经能编译、运行测试并向自己的 GitHub 仓库推送，可以跳过相应的安装和配置步骤。
+不依赖任何第三方 C++ 系统库，仅需以下基础工具：
 
-| 任务 | 先读什么 | 在哪里动手 |
-| --- | --- | --- |
-| 用 Bash 筛选日志，用 Git 恢复提交、解决冲突 | [01. Bash 和 Git](docs/01-bash-and-git.md) | [Lab 0](lab0-bash-git/README.md) |
-| 实现背包、角色和竞技场 | [02. 从 C 到 C++17](docs/02-cpp-from-c-and-oop.md) | [Lab 1](lab1-cpp-oop/README.md) |
-| 保存文件版本，恢复提交，切换分支 | [03. 程序退出以后](docs/03-cmake-filesystem-persistence.md)和[04. Gitlet 设计](docs/04-gitlet-architecture.md) | [Gitlet 题面](proj-gitlet/README.md)和[设计文档](proj-gitlet/DESIGN.md) |
-| 上传并核对自己的实现 | [05. GitHub 交卷指南](docs/05-submit.md) | 自己的 GitHub 仓库 |
+- C++17 编译器（GCC 9+ 或 Clang 10+）
+- CMake 3.16+
+- Git 2.28+
+- Python 3.10+（用于运行本地自测脚本）
 
-第 02 讲假定你学过 C 的函数、数组、结构体和指针。如果还不确定函数通过指针修改结构体后调用者能看到什么，建议先复习这部分。读完 Gitlet 题面后，先填设计文档，再写代码。
+Windows 用户通过 MSYS2（`MSYS2 UCRT64`）一条命令即可配齐以上全部工具，详见 [docs/00-setup.md](docs/00-setup.md)。
+Linux用户的环境配置则更加方便（*可能不用配*）
 
-## 工具和自测
+## 目录
 
-请准备 Bash、find、grep、sort、Git 2.28+、Python 3.10+、CMake 3.16+ 和支持 C++17 的编译器（GCC 9+ 或 Clang 10+）。无需安装第三方 C++ 库。Windows 用户请用 `MSYS2 UCRT64` 运行下面的命令。
+| 模块 | 配套讲义 | 实验说明 | 主要内容 |
+| :--- | :--- | :--- | :--- |
+| 环境配置 | [00-setup.md](docs/00-setup.md) | — | 编译器、CMake、Git、Python 配置与验证 |
+| Lab 0 | [01-bash-and-git.md](docs/01-bash-and-git.md) | [lab0-bash-git/README.md](lab0-bash-git/README.md) | Bash 查找管道脚本、Git reflog 恢复与分支合并冲突 |
+| Lab 1 | [02-cpp-from-c-and-oop.md](docs/02-cpp-from-c-and-oop.md) | [lab1-cpp-oop/README.md](lab1-cpp-oop/README.md) | 从 C 过渡到 C++17、STL 容器、`std::optional`、轻量面向对象与 `std::unique_ptr` |
+| 持久化前置 | [03-cmake-filesystem-persistence.md](docs/03-cmake-filesystem-persistence.md) | — | 命令行参数与错误处理、CMake、`std::filesystem`、纯文本序列化与 SHA-1 |
+| Project | [04-gitlet-architecture.md](docs/04-gitlet-architecture.md) | [proj-gitlet/README.md](proj-gitlet/README.md) | C++ Gitlet 版本控制系统（Stage 0–2 必做，Stage 3 `merge` 选做，不含 `remote`） |
 
-在课程根目录选一行运行。这里应该能看到 `scripts/` 和三个实验目录。
+## 构建与自测
+
+在仓库根目录执行以下命令运行各实验的本地公开测试（Windows 请在 `MSYS2 UCRT64` 终端执行）：
 
 ```bash
 python3 scripts/run_tests.py --lab lab0
 python3 scripts/run_tests.py --lab lab1
-python3 scripts/run_tests.py --lab gitlet --stage 0     # 初始提交
-python3 scripts/run_tests.py --lab gitlet --stage 1     # 暂存和提交
-python3 scripts/run_tests.py --lab gitlet --stage 2     # 分支和恢复
-python3 scripts/run_tests.py --lab gitlet --stage core  # 全部必做阶段
-python3 scripts/run_tests.py --lab gitlet --stage 3     # 选做的合并
-python3 scripts/run_tests.py --lab gitlet               # 整个 Gitlet
-python3 scripts/run_tests.py --lab all                  # 两个 Lab 和 Gitlet
 ```
 
-不指定 `--stage` 时，`--lab gitlet` 和 `--lab all` 会分开报告必做（Core）和选做（Bonus）的结果。此时只有所选范围内的必做测试决定退出码。
+Gitlet 支持按阶段分步自测，也支持一次性检查必做部分与选做 Bonus：
 
-每完成一部分就可以[提交并推送](docs/05-submit.md)。最后从自己的 GitHub 仓库重新克隆一次，确认助教拿到的版本也能运行。
+```bash
+python3 scripts/run_tests.py --lab gitlet --stage 0     # 起步里程碑：Commit 跨进程落盘与读回
+python3 scripts/run_tests.py --lab gitlet --stage 1     # Stage 1 必做：单分支核心命令
+python3 scripts/run_tests.py --lab gitlet --stage 2     # Stage 2 必做：分支与时间旅行
+python3 scripts/run_tests.py --lab gitlet --stage core  # 全部必做（Stage 0-2）
+python3 scripts/run_tests.py --lab gitlet --stage 3     # Stage 3 选做 Bonus：merge
+python3 scripts/run_tests.py --lab gitlet               # 同时检查 Core 与 Bonus 并分别报告
+```
+
+其中 `--lab gitlet`（或 `--lab all`）在默认模式下会分别报告 Core（必做）与 Bonus（选做）的通过情况；只要必做部分全部通过，整体验收即判定为通过。

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="286" viewBox="0 0 760 286" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" role="img">
+<title>第一次调用时写入的副本，保留到第二次调用</title>
+<defs>
+<marker id="a243140" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#243140"/></marker>
+<marker id="aa64124" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#a64124"/></marker>
+<marker id="a195b94" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#195b94"/></marker>
+<marker id="a08665d" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#08665d"/></marker>
+<marker id="a8a99a6" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#8a99a6"/></marker>
+</defs>
+<rect width="760" height="286" fill="white"/>
+<text x="83" y="34" text-anchor="middle" font-size="17" fill="#243140">时间</text>
+<path d="M84 50 L84 245" fill="none" stroke="#8a99a6" stroke-width="1.8" marker-end="url(#a8a99a6)"/>
+<text x="238" y="34" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">./save a.txt</text>
+<text x="592" y="34" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">./save</text>
+<rect x="137" y="59" width="202" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="238" y="85" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">first version</text>
+<text x="238" y="126" text-anchor="middle" font-size="16" fill="#195b94">进程结束</text>
+<rect x="137" y="165" width="202" height="40" fill="#fff0e7" stroke="#a64124" stroke-width="1.4"/>
+<text x="238" y="191" text-anchor="middle" font-size="17" fill="#a64124" font-family="Consolas, monospace">second version</text>
+<text x="238" y="233" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">a.txt</text>
+<rect x="493" y="59" width="205" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="595.5" y="85" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">first version</text>
+<text x="595" y="124" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">.notes/saved</text>
+<path d="M340 79 L490 79" fill="none" stroke="#08665d" stroke-width="1.8" marker-end="url(#a08665d)"/>
+<text x="414" y="66" text-anchor="middle" font-size="16" fill="#08665d">写入</text>
+<rect x="493" y="201" width="205" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="595.5" y="227" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">first version</text>
+<path d="M699 79 H721 V221 H700" fill="none" stroke="#08665d" stroke-width="1.8" marker-end="url(#a08665d)"/>
+<text x="597" y="188" text-anchor="middle" font-size="16" fill="#08665d">新进程读取副本</text>
+<text x="597" y="266" text-anchor="middle" font-size="17" fill="#243140">标准输出</text>
+<text x="390" y="188" text-anchor="middle" font-size="16" fill="#a64124">改写原文件</text>
+</svg>

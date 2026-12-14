@@ -16,7 +16,7 @@ cd lab0-bash-git && python3 starter/setup_lab0.py
 
 脚本会在 `workspace/maze/` 生成日志，在 `workspace/git_rescue/` 创建一个独立的 Git 仓库。这个练习仓库使用本地署名 `Student <student@cpp-gitlet.local>`，不会修改你的全局配置。可以在练习仓库中用 `git config --list --show-origin` 核对。
 
-> ⚠️ **需要从头做时再用 `--force`。** 普通重跑会保留进度。重做时先回到 `lab0-bash-git/`，再运行 `python3 starter/setup_lab0.py --force`。脚本只重建带有有效实验标记的目录，并把原目录完整保存在输出所示的 `workspace.backup-…/workspace/` 中。如果脚本无法识别同名目录，请先核对内容，手动改名保留。重做后记得重新生成 `tokens.txt` 和导出历史。
+> **需要从头做时再用 `--force`。** 普通重跑会保留进度。重做时先回到 `lab0-bash-git/`，再运行 `python3 starter/setup_lab0.py --force`。脚本只重建带有有效实验标记的目录，并把原目录完整保存在输出所示的 `workspace.backup-…/workspace/` 中。如果脚本无法识别同名目录，请先核对内容，手动改名保留。重做后记得重新生成 `tokens.txt` 和导出历史。
 
 ## Part A · 写一个能处理不同目录的 `collect.sh`
 
@@ -42,7 +42,7 @@ SECRET_TOKEN:silver-falcon-23
 2. `$2` 是输出文件。按上例写入筛选、排序和去重后的结果（`sort -u`），行首不要附加文件名。输入和输出路径都可能带空格。
 3. 没有 `.log` 文件，或者所有日志里都找不到线索时，也要生成空的输出文件，并以退出码 `0` 结束。注意 `grep` 找不到匹配行时会返回 `1`。如果启用了 `set -o pipefail`，要单独考虑这种情况。
 
-> ⚠️ **输出会覆盖同名文件。** 确认 `tokens.txt` 中没有要保留的内容，再给脚本加上执行权限，用刚生成的目录试一次。
+> **输出会覆盖同名文件。** 确认 `tokens.txt` 中没有要保留的内容，再给脚本加上执行权限，用刚生成的目录试一次。
 
 ```bash
 chmod +x collect.sh
@@ -64,7 +64,7 @@ cat tokens.txt
 cd workspace/git_rescue && git rev-parse --show-toplevel
 ```
 
-> ⚠️ **目录不对就先停下。** 如果上一步失败，或输出的是外层课程目录，先用 `pwd` 确认位置。下面的恢复和合并都只在练习仓库里做。
+> **目录不对就先停下。** 如果上一步失败，或输出的是外层课程目录，先用 `pwd` 确认位置。下面的恢复和合并都只在练习仓库里做。
 
 确认当前分支是 `main`，再比较最后两条命令的输出。哪一条还能找到那次提交？
 
@@ -108,7 +108,7 @@ python3 scripts/run_tests.py --lab lab0
 
 ### 把练习历史交到 GitHub
 
-> 📌 **只推送外层代码会漏交 Part B。** 在外层根目录执行下列命令，导出练习仓库的 `main` 和 `feature/shield` 分支。再次导出会更新已有的同名 bundle，导出前请先检查练习仓库中没有个人文件。
+> **只推送外层代码会漏交 Part B。** 在外层根目录执行下列命令，导出练习仓库的 `main` 和 `feature/shield` 分支。再次导出会更新已有的同名 bundle，导出前请先检查练习仓库中没有个人文件。
 
 ```bash
 python3 lab0-bash-git/starter/lab0_history.py &&

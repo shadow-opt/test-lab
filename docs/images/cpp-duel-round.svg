@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="282" viewBox="0 0 760 282" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" role="img">
+<title>第二回合中生命值和反击伤害的变化</title>
+<defs>
+<marker id="a243140" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#243140"/></marker>
+<marker id="aa64124" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#a64124"/></marker>
+<marker id="a195b94" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#195b94"/></marker>
+<marker id="a08665d" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#08665d"/></marker>
+<marker id="a8a99a6" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#8a99a6"/></marker>
+</defs>
+<rect width="760" height="282" fill="white"/>
+<text x="119" y="32" text-anchor="middle" font-size="17" fill="#243140">第一回合结束</text>
+<text x="379" y="32" text-anchor="middle" font-size="17" fill="#243140">Arthur 攻击后</text>
+<text x="637" y="32" text-anchor="middle" font-size="17" fill="#243140">Grik 反击后</text>
+<text x="26" y="73" text-anchor="start" font-size="17" fill="#195b94" font-family="Consolas, monospace">Arthur</text>
+<text x="214" y="73" text-anchor="end" font-size="17" fill="#195b94" font-family="Consolas, monospace">55 / 60</text>
+<rect x="26" y="83" width="188" height="24" fill="#f1f4f7" stroke="#8a99a6" stroke-width="1.4"/>
+<rect x="26" y="83" width="172.33333333333334" height="24" fill="#195b94" stroke="#195b94" stroke-width="1.4"/>
+<text x="26" y="159" text-anchor="start" font-size="17" fill="#08665d" font-family="Consolas, monospace">Grik</text>
+<text x="214" y="159" text-anchor="end" font-size="17" fill="#08665d" font-family="Consolas, monospace">31 / 45</text>
+<rect x="26" y="169" width="188" height="24" fill="#f1f4f7" stroke="#8a99a6" stroke-width="1.4"/>
+<rect x="26" y="169" width="129.51111111111112" height="24" fill="#08665d" stroke="#08665d" stroke-width="1.4"/>
+<path d="M120 164 v34" fill="none" stroke="#243140" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="120" y="228" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">damage = 9</text>
+<text x="285" y="73" text-anchor="start" font-size="17" fill="#195b94" font-family="Consolas, monospace">Arthur</text>
+<text x="473" y="73" text-anchor="end" font-size="17" fill="#195b94" font-family="Consolas, monospace">55 / 60</text>
+<rect x="285" y="83" width="188" height="24" fill="#f1f4f7" stroke="#8a99a6" stroke-width="1.4"/>
+<rect x="285" y="83" width="172.33333333333334" height="24" fill="#195b94" stroke="#195b94" stroke-width="1.4"/>
+<text x="285" y="159" text-anchor="start" font-size="17" fill="#a64124" font-family="Consolas, monospace">Grik</text>
+<text x="473" y="159" text-anchor="end" font-size="17" fill="#a64124" font-family="Consolas, monospace">17 / 45</text>
+<rect x="285" y="169" width="188" height="24" fill="#f1f4f7" stroke="#8a99a6" stroke-width="1.4"/>
+<rect x="285" y="169" width="71.02222222222223" height="24" fill="#a64124" stroke="#a64124" stroke-width="1.4"/>
+<path d="M379 164 v34" fill="none" stroke="#243140" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="379" y="228" text-anchor="middle" font-size="17" fill="#a64124" font-family="Consolas, monospace">damage = 18</text>
+<text x="544" y="73" text-anchor="start" font-size="17" fill="#195b94" font-family="Consolas, monospace">Arthur</text>
+<text x="732" y="73" text-anchor="end" font-size="17" fill="#195b94" font-family="Consolas, monospace">41 / 60</text>
+<rect x="544" y="83" width="188" height="24" fill="#f1f4f7" stroke="#8a99a6" stroke-width="1.4"/>
+<rect x="544" y="83" width="128.46666666666667" height="24" fill="#195b94" stroke="#195b94" stroke-width="1.4"/>
+<text x="544" y="159" text-anchor="start" font-size="17" fill="#a64124" font-family="Consolas, monospace">Grik</text>
+<text x="732" y="159" text-anchor="end" font-size="17" fill="#a64124" font-family="Consolas, monospace">17 / 45</text>
+<rect x="544" y="169" width="188" height="24" fill="#f1f4f7" stroke="#8a99a6" stroke-width="1.4"/>
+<rect x="544" y="169" width="71.02222222222223" height="24" fill="#a64124" stroke="#a64124" stroke-width="1.4"/>
+<path d="M638 164 v34" fill="none" stroke="#243140" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="638" y="228" text-anchor="middle" font-size="17" fill="#a64124" font-family="Consolas, monospace">damage = 18</text>
+<path d="M223 180 L276 180" fill="none" stroke="#a64124" stroke-width="1.8" marker-end="url(#aa64124)"/>
+<text x="249" y="166" text-anchor="middle" font-size="17" fill="#a64124" font-family="Consolas, monospace">−14</text>
+<path d="M482 94 L535 94" fill="none" stroke="#a64124" stroke-width="1.8" marker-end="url(#aa64124)"/>
+<text x="509" y="80" text-anchor="middle" font-size="17" fill="#a64124" font-family="Consolas, monospace">−14</text>
+<text x="380" y="263" text-anchor="middle" font-size="16" fill="#243140">虚线为 Grik 的半血位置。反击时的攻击力取决于中间一列的血量。</text>
+</svg>

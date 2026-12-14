@@ -17,7 +17,7 @@
 
 [src/main.cpp](src/main.cpp) 已经写好。它检查命令名和参数个数，然后调用 [Repository](include/Repository.hpp) 的相应方法。请保留这些方法的签名，在 [src/Repository.cpp](src/Repository.cpp) 中实现它们。如果把某个类单独写在 `src/Commit.cpp` 之类的文件中，记得把新源文件加入 [CMakeLists.txt](CMakeLists.txt) 的 `add_executable(gitlet ...)`。
 
-> ⚠️ **请在空目录里试运行 Gitlet。** `rm`、`checkout`、`reset` 和 `merge` 可能删除或覆盖文件。不要在课程源码目录、其他项目或个人文档目录里运行 `gitlet init`。Stage 1 末尾有一段可以直接运行的示例，会为你新建临时目录。
+> **请在空目录里试运行 Gitlet。** `rm`、`checkout`、`reset` 和 `merge` 可能删除或覆盖文件。不要在课程源码目录、其他项目或个人文档目录里运行 `gitlet init`。Stage 1 末尾有一段可以直接运行的示例，会为你新建临时目录。
 
 ## 所有命令都遵守的约定
 
@@ -144,7 +144,7 @@ python3 scripts/run_tests.py --lab gitlet --stage 1
 
 ## Stage 2 · 恢复文件和切换分支
 
-想试试另一种写法，又想保留原来的版本继续开发？先用 `branch dev` 创建分支，再用 `checkout dev` 切换过去。如果只是想恢复旧版的 `wug.txt`，`checkout` 也可以只取回这一个文件。
+要从当前提交开始另一个版本，可以先用 `branch dev` 创建分支，再用 `checkout dev` 切换过去。如果只是想恢复旧版的 `wug.txt`，`checkout` 也可以只取回这一个文件。
 
 ### `./gitlet branch <branch name>`
 

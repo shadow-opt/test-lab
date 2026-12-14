@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="296" viewBox="0 0 760 296" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" role="img">
+<title>同样的两个文件名经管道和参数传递时的区别</title>
+<defs>
+<marker id="a243140" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#243140"/></marker>
+<marker id="aa64124" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#a64124"/></marker>
+<marker id="a195b94" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#195b94"/></marker>
+<marker id="a08665d" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#08665d"/></marker>
+<marker id="a8a99a6" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#8a99a6"/></marker>
+</defs>
+<rect width="760" height="296" fill="white"/>
+<text x="85" y="44" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">find</text>
+<text x="670" y="44" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">grep</text>
+<rect x="23" y="62" width="124" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="85" y="88" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">stdout</text>
+<rect x="608" y="62" width="124" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="670" y="88" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">stdin</text>
+<path d="M147 82 L606 82" fill="none" stroke="#195b94" stroke-width="1.8" marker-end="url(#a195b94)"/>
+<text x="377" y="66" text-anchor="middle" font-size="17" fill="#243140">管道按字节传送输出</text>
+<text x="378" y="110" text-anchor="middle" font-size="16" fill="#243140" font-family="Consolas, monospace">.../space name.log\n.../auth.log\n</text>
+<text x="378" y="137" text-anchor="middle" font-size="16" fill="#195b94">grep 逐行搜索路径。</text>
+<text x="85" y="184" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">find -exec</text>
+<text x="670" y="184" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">grep</text>
+<rect x="23" y="202" width="124" height="40" fill="#e9f3fb" stroke="#195b94" stroke-width="1.4"/>
+<text x="85" y="228" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">{} +</text>
+<rect x="608" y="202" width="124" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="670" y="228" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">argv</text>
+<path d="M147 222 L606 222" fill="none" stroke="#08665d" stroke-width="1.8" marker-end="url(#a08665d)"/>
+<text x="377" y="206" text-anchor="middle" font-size="17" fill="#243140">把每条路径作为一个参数</text>
+<text x="378" y="250" text-anchor="middle" font-size="16" fill="#243140" font-family="Consolas, monospace">".../space name.log"   ".../auth.log"</text>
+<text x="378" y="277" text-anchor="middle" font-size="16" fill="#08665d">grep 打开这些文件，搜索日志内容。</text>
+<path d="M20 154 H740" fill="none" stroke="#8a99a6" stroke-width="1.8"/>
+</svg>

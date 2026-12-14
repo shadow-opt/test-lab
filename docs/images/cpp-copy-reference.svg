@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="293" viewBox="0 0 760 293" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" role="img">
+<title>对 other 添加一瓶药水后，两种声明产生的结果</title>
+<defs>
+<marker id="a243140" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#243140"/></marker>
+<marker id="aa64124" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#a64124"/></marker>
+<marker id="a195b94" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#195b94"/></marker>
+<marker id="a08665d" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#08665d"/></marker>
+<marker id="a8a99a6" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#8a99a6"/></marker>
+</defs>
+<rect width="760" height="293" fill="white"/>
+<text x="164" y="34" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">Inventory&amp; other = bag;</text>
+<text x="82" y="74" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">bag</text>
+<text x="82" y="124" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">other</text>
+<path d="M125 69 L234 89" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<path d="M125 119 L234 96" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<rect x="237" y="72" width="225" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="349.5" y="98" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">Potion     1</text>
+<text x="601" y="86" text-anchor="middle" font-size="17" fill="#243140">两个名字指同一个背包</text>
+<text x="602" y="118" text-anchor="middle" font-size="16" fill="#08665d" font-family="Consolas, monospace">bag.countOf(...) == 1</text>
+<text x="164" y="166" text-anchor="middle" font-size="17" fill="#195b94" font-family="Consolas, monospace">Inventory other = bag;</text>
+<text x="82" y="206" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">bag</text>
+<text x="82" y="256" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">other</text>
+<path d="M125 201 L234 201" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<path d="M125 251 L234 251" fill="none" stroke="#243140" stroke-width="1.8" marker-end="url(#a243140)"/>
+<rect x="237" y="181" width="225" height="40" fill="#f1f4f7" stroke="#243140" stroke-width="1.4"/>
+<text x="349.5" y="207" text-anchor="middle" font-size="17" fill="#243140" font-family="Consolas, monospace">{ }</text>
+<rect x="237" y="231" width="225" height="40" fill="#e6f5f0" stroke="#08665d" stroke-width="1.4"/>
+<text x="349.5" y="257" text-anchor="middle" font-size="17" fill="#08665d" font-family="Consolas, monospace">Potion     1</text>
+<text x="601" y="210" text-anchor="middle" font-size="17" fill="#243140">复制时两个背包都为空</text>
+<text x="602" y="253" text-anchor="middle" font-size="16" fill="#195b94" font-family="Consolas, monospace">bag.countOf(...) == 0</text>
+<path d="M20 134 H740" fill="none" stroke="#8a99a6" stroke-width="1.8"/>
+</svg>
