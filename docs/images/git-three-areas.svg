@@ -56,15 +56,15 @@
   <rect class="box-blue" x="292" y="60" width="176" height="125"/>
   <text class="label" x="380" y="88" text-anchor="middle" font-weight="600">暂存区</text>
   <text class="sub" x="380" y="106" text-anchor="middle">(Staging Area / Index)</text>
-  <text class="sub" x="380" y="136" text-anchor="middle">准备打包进下一次</text>
-  <text class="sub" x="380" y="155" text-anchor="middle">Commit 的改动清单</text>
+  <text class="sub" x="380" y="136" text-anchor="middle">准备在下一次</text>
+  <text class="sub" x="380" y="155" text-anchor="middle">提交中保存的版本</text>
 
   <!-- Box 3: Repository -->
   <rect class="box-green" x="549" y="60" width="176" height="125"/>
   <text class="label" x="637" y="88" text-anchor="middle" font-weight="600">版本库</text>
   <text class="sub" x="637" y="106" text-anchor="middle">(Repository, .git/)</text>
-  <text class="sub" x="637" y="136" text-anchor="middle">永久保存全部 Commit、</text>
-  <text class="sub" x="637" y="155" text-anchor="middle">Blob 与分支引用</text>
+  <text class="sub" x="637" y="136" text-anchor="middle">保存提交、文件内容</text>
+  <text class="sub" x="637" y="155" text-anchor="middle">和分支引用</text>
 
   <!-- Forward arrows -->
   <path class="arrow-blue" d="M 211 108 L 286 108"/>

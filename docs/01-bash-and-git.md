@@ -1,203 +1,175 @@
-# 01. Bash 命令行与 Git 版本控制
+# 01. Bash 和 Git
 
-[Lab 0](../lab0-bash-git/README.md) 的两道题都和查找有关。第一题给你一批文件，要求找出日志中包含 `SECRET_TOKEN:` 的行。第二题给你一个 Git 仓库，要求找回一份已经从分支历史中消失的文件。
+有人在五份日志里留下了十五条线索，其中有几条重复了。你得把它们找全，每条只留一份。下次换一批日志，最好也不用从头再找一遍。
 
-先读第一部分，写完 `collect.sh` 再回来读第二部分。下面以 `$` 结尾的提示符表示终端在等你输入。只输入提示符后面的命令。
+先按 [Lab 0 题面](../lab0-bash-git/README.md)中的“准备练习目录”生成这批日志。读到“从命令到脚本”就可以动手做 Part A 了。后半讲的 Git 留到 Part B 再读。
 
-## 第一部分 · Bash 怎样把几个程序接起来
+## 只看一份日志
 
-在终端里输入一条命令，负责解释这行文字、启动程序的是 Shell。这里用的 Shell 叫 Bash。做第一题时，先弄清楚 Bash 把哪些参数传给了程序，再看程序的输出去了哪里。
+如果一共只有一份日志，我们大概会打开它，按 Ctrl+F，搜索 `SECRET_TOKEN:`。我们先在终端里做一次同样的事。
 
-### 运行命令与 `$PATH`
-
-打开终端，你会看到类似下面这样的提示符：
+打开 Bash。Windows 下请用 `MSYS2 UCRT64`。如果你刚运行完初始化脚本，应该还在 `lab0-bash-git` 目录。用 `pwd` 看看自己的位置，再用 `ls` 看看这里有什么。下面的 `$` 是提示符，只输入它右边的部分。
 
 ```console
-student:~$
+$ pwd
+/home/student/test-lab/lab0-bash-git
+$ ls workspace
+git_rescue  maze
+$ ls workspace/maze
+archive  sector beta  sector_alpha  sector_gamma
 ```
 
-它告诉你当前登录用户是 `student`，正处在主目录 `~` 里，`$` 表示当前是普通用户。在这里敲一条命令，Shell 就会去执行它：
+你的目录前缀和显示顺序可能不同。`workspace/maze` 是从当前目录出发的**相对路径**。如果你已经用 `cd workspace` 进入了 `workspace`，再去找 `workspace/maze`，就相当于多走了一层。此时可以用 `cd ..` 回到上一层。`.` 表示当前目录。
 
-```console
-student:~$ date
-Mon Nov 30 09:15:22 CST 2026
-student:~$ echo hello
-hello
-```
+以 `/` 开头的路径从根目录算起，叫**绝对路径**。比如 Windows 里的 `D:\courses\test-lab` 在 MSYS2 中写作 `/d/courses/test-lab`。后面用到 `~` 时，它表示你的主目录。
 
-在第二条命令里，Shell 按空白字符把整行拆开，把第一个词 `echo` 当作要执行的程序名，把后面的 `hello` 当作参数传给它。正因为 Shell 默认按空格拆分参数，只要参数本身包含空格（比如一个叫 `My Logs` 的文件夹），就必须用引号包起来，或者用反斜杠转义空格：
-
-```console
-student:~$ echo "My Logs"
-My Logs
-student:~$ echo My\ Logs
-My Logs
-```
-
-Bash 会优先使用 `echo` 这样的内建命令。可以用 `type echo` 查看实际调用的命令。对于 `date` 这样的外部程序，Shell 通常要查环境变量 `$PATH`。`$PATH` 里存着一串用冒号分隔的目录，每次你输入一个命令名，Shell 就按顺序去这些目录里找同名的可执行文件。用 `which` 可以查看路径中的外部程序。
-
-```console
-student:~$ echo $PATH
-/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-student:~$ which echo
-/usr/bin/echo
-student:~$ /usr/bin/echo hello
-hello
-```
-
-像最后一行那样直接给出程序的完整路径，就会绕过 `$PATH` 直接执行那个文件。后面你编译出 `./gitlet` 或写完 `./collect.sh` 后，前面加的 `./` 也是这个道理——当前目录通常不在 `$PATH` 里，所以要显式告诉 Shell “运行当前目录下的这个文件”。
-
-### 在目录间穿梭
-
-在 Linux 和 MSYS2 里，路径用 `/` 分隔。比如 Windows 上的 `D:\code`，在 MSYS2 中写成 `/d/code`。
-
-以 `/` 开头的路径从根目录算起，例如 `/home/student`。相对路径从当前工作目录算起。`.` 指当前目录，`..` 指上一级目录。
-
-用 `pwd` 可以查看当前在哪，用 `cd` 切换目录，用 `ls` 看目录里有什么：
-
-```console
-student:~$ pwd
-/home/student
-student:~$ cd /home
-student:/home$ pwd
-/home
-student:/home$ cd ..
-student:/$ pwd
-/
-student:/$ cd ~
-student:~$ ls -la
-drwxr-xr-x 4 student student 4096 Nov 30 09:10 .
-drwxr-xr-x 3 root    root    4096 Nov 30 08:00 ..
--rw-r--r-- 1 student student  220 Nov 30 08:00 .bashrc
-drwxr-xr-x 2 student student 4096 Nov 30 09:10 project
-```
-
-`ls -la` 合用了两个选项。`-a` 让你看到 `.bashrc`、`.git`、`.gitlet` 这类平时隐藏的条目。`-l` 显示详细信息。
-
-看输出的第一列。开头的 `d` 表示目录，`-` 表示普通文件。后面每三个字符为一组，分别表示文件所有者、所属用户组和其他人的权限。`r`、`w`、`x` 分别代表读、写和执行，`-` 表示没有这项权限。
-
-练习时还会遇到这些命令。忘记某个选项时，可以先看 `命令 --help`。Linux 下也可以用 `man 命令` 查手册，按 `q` 退出。
-
-| 想做什么 | 可以用的命令 |
-| --- | --- |
-| 建目录 | `mkdir`，一次建多层用 `mkdir -p a/b/c` |
-| 复制、移动或改名 | `cp` 复制文件，`cp -r` 复制目录，`mv` 移动或改名 |
-| 看文件内容 | `cat` 显示全部内容，`head` 和 `tail` 看开头和结尾 |
-| 删除 | `rm` 删除文件，`rm -r` 递归删除目录 |
-
-> ⚠️ **操作前确认目标路径。** `cp` 和 `mv` 可能覆盖同名文件。`rm` 删除的内容通常不会进回收站。
-
-### 流、重定向与管道
-
-在 Shell 里，每个程序启动时都默认连着三条带编号的数据流：
-
-- 编号 `0`：标准输入（`stdin`），默认来自你的键盘。
-- 编号 `1`：标准输出（`stdout`），程序的正常输出，默认打印到屏幕。
-- 编号 `2`：标准错误（`stderr`），程序的报错信息，默认也打印到屏幕。
-
-我们可以用重定向符号把这三条流改接到文件上：
-
-- `> 文件`：把编号 `1` 的标准输出写入文件。如果文件已存在，会先清空原有内容再覆盖。
-- `>> 文件`：同样写入标准输出，但追加到文件末尾，保留原有内容。
-- `< 文件`：把文件内容接到编号 `0` 的标准输入，让原本从键盘读数据的程序改成从该文件读取。
-- `2> 文件`：把编号 `2` 的标准错误单独写入文件（前面的 `2` 就是 `stderr` 的编号）。
-
-> ⚠️ **重定向会覆盖同名文件。** 请新建一个空练习目录。下面这行会启动一个临时 Bash，创建或切换目录失败时不会进入练习终端。看见新提示符后再继续。练习结束时输入 `exit` 返回原终端。
+从 `lab0-bash-git` 出发，打开这份日志。
 
 ```bash
-demo=$(mktemp -d) && (cd "$demo" && pwd && bash --noprofile --norc)
+cat "workspace/maze/sector beta/sub dir/space name.log"
 ```
 
-下面用 `student:demo$` 表示练习目录中的提示符。
+`cat` 会把文件的内容打印到终端。你应该能从几行普通日志中认出三行线索。换成下面的命令，看看还剩下哪三行。
+
+```bash
+grep "SECRET_TOKEN:" "workspace/maze/sector beta/sub dir/space name.log"
+```
+
+`grep` 的第一个参数是要找的模式，第二个参数是文件名。这里有个值得一试的小改动。去掉文件名两边的双引号，再运行一次。报错里出现了几个文件名？
+
+Bash 按没有被引号保护的空白把命令分成几个词。于是 `grep` 收到的文件名依次是
+
+```text
+workspace/maze/sector
+beta/sub
+dir/space
+name.log
+```
+
+这四个文件一个也没有。报错来自 `grep`，但把名字拆错的是启动它的 Bash。稍后把文件名换成变量时，你还会遇到一次同样的问题。
+
+### 命令名也是文件名吗
+
+输入 `grep`，Bash 通常会在环境变量 `$PATH` 列出的目录中找它。可以用 `echo "$PATH"` 看这张用冒号隔开的目录表，用 `which grep` 看找到了哪个程序。有些命令由 Bash 自己执行，试试 `type cd` 和 `type echo`。
+
+当前目录通常不在 `$PATH` 里。等你写好 `collect.sh`，如果直接输入 `collect.sh` 得到 `command not found`，试着用 `./collect.sh`。有了那个斜杠，Bash 就知道要运行当前目录中的文件。还要记得用 `chmod +x collect.sh` 给脚本加上执行权限。
+
+## 还有四份日志
+
+我们已经会查一个文件。剩下的麻烦是文件散落在好几层目录里，甚至还有一份叫 `decoy.txt` 的文件，里面也写了 `SECRET_TOKEN:`。
+
+先把目录里所有的普通文件列出来，再加一个限制，只看名字以 `.log` 结尾的文件。
+
+```bash
+find workspace/maze -type f
+find workspace/maze -type f -name "*.log"
+```
+
+第二条命令应该找到五个文件。其中有一个就是刚刚打开过的 `space name.log`。`-type f` 排除了目录。这里给 `"*.log"` 加引号，是想把星号留给 `find` 去解释。否则 Bash 会先试着用**当前目录**里的文件名替换它。
+
+把 `find` 的结果用管道符 `|` 交给 `grep`，会不会就能一次找齐所有线索？
+
+```bash
+find workspace/maze -type f -name "*.log" | grep "SECRET_TOKEN:"
+```
+
+结果一行也没有。先别改命令，想想 `grep` 读到了什么。
+
+### 管道里究竟有什么
+
+单独运行左半边，终端上会出现五行路径。用管道符 `|` 接上右半边后，原本要打印出来的五行文字就成了 `grep` 的输入。路径里当然没有 `SECRET_TOKEN:`。
+
+有个办法能验证这个猜测。把要查的词换成 `space` 会怎么样？注意，`workspace` 里也有 `space`。如果你只想保留刚才那一条路径，试试更长一点的词。
 
 ```console
-student:demo$ echo hello > hello.txt
-student:demo$ echo world >> hello.txt
-student:demo$ cat hello.txt
-hello
-world
-student:demo$ cat < hello.txt
-hello
-world
-student:demo$ ls no_such_file 2> err.txt
-student:demo$ cat err.txt
-ls: cannot access 'no_such_file': No such file or directory
+$ find workspace/maze -type f -name "*.log" | grep "space name"
+workspace/maze/sector beta/sub dir/space name.log
 ```
 
-运行 `exit` 退出刚才的临时 Bash，回到原终端。
+既然 `grep` 能从管道读文字，下面两种写法就都能找出同一份日志里的三行线索。
 
-比较两次 `cat` 的输出。第一次把文件名传给 `cat`，第二次由 Bash 打开文件，把内容送进 `cat` 的标准输入。最后那条 `ls` 的报错则被 `2>` 写进了 `err.txt`。如果把标准错误重定向到 `/dev/null`，这部分信息会被丢弃。
+```bash
+log="workspace/maze/sector beta/sub dir/space name.log"
+grep "SECRET_TOKEN:" "$log"
+cat "$log" | grep "SECRET_TOKEN:"
+```
 
-管道 `|` 把前一个程序的标准输出接到后一个程序的标准输入。比如，下面的 `tail` 收到的是 `ls` 列出的目录信息，只保留最后两行。
+第一次，`grep` 收到一个文件名，自己打开文件。第二次，打开文件的是 `cat`，`grep` 从管道里读到了文件的**内容**。赋值时 `=` 两边不能留空格。`"$log"` 会展开变量并保留路径里的空格，换成单引号 `'$log'`，传过去的就是美元符号和三个字母。
+
+### 把路径交给 `grep`
+
+我们想要的是第一种用法。要让 `find` 把找到的路径作为参数交给另一个命令，可以用它的 `-exec` 选项。先试一个能把收到的参数逐一打印出来的命令。
+
+```bash
+find workspace/maze -type f -name "*.log" -exec printf '<%s>\n' {} +
+```
+
+`printf` 每收到一个路径，就按 `<%s>\n` 的格式把它印在一对尖括号里，再换行。数一数有几对括号。带空格的那个文件名有没有被拆开？
+
+`{}` 是 `find` 放文件名的位置，末尾的 `+` 让它把文件名分批传过去。现在把 `printf` 换成 `grep`。
+
+```bash
+find workspace/maze -type f -name "*.log" -exec grep "SECRET_TOKEN:" {} +
+```
+
+线索找到了，前面却多了一长串路径。给 `grep` 多个文件名时，它通常会告诉你每行来自哪个文件。做这道题只要内容，所以再加一个 `-h` 选项。
+
+```bash
+find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} +
+```
+
+默认练习目录有五份日志，每份三行线索。现在应该看到十五行。题面却说最后只有八行。先挑一行看看它有没有出现第二次。
+
+接下来才是管道合适的用场。`sort` 读一行行文字，排好序再输出。`sort -u` 还会把相同的行合并。先用一个很小的输入验证这件事。
 
 ```console
-student:~$ ls -l / | tail -n 2
-drwxr-xr-x  14 root root 4096 Nov 10 08:00 usr
-drwxr-xr-x  13 root root 4096 Nov 10 08:00 var
+$ printf 'pear\napple\npear\n' | sort -u
+apple
+pear
 ```
 
-### 查找文件与筛选排序
+现在把这个例子的左半边换成前面找线索的命令，数数还有几行。要是多于八行，先看看文件名前缀还在不在。来自不同文件的同一条线索，加上路径之后就成了两个不同的字符串。
 
-回到 Lab 0。我们先用 `find` 找出文件，再用 `grep` 筛选文件里的行。下面是假设的日志目录，方便看清每一步的输入和输出。要在自己的文件上试，先按 [Lab 0 题面](../lab0-bash-git/README.md)初始化目录，并在 `lab0-bash-git/` 下运行这些命令。
+## 把结果留在文件里
+
+到目前为止，所有输出都只出现在屏幕上。接下来要写文件了。
+
+> ⚠️ **`>` 会先清空同名文件。** 下面的练习在临时目录里进行。在 Bash 里整段运行，括号内的命令失败就停止。结束后仍在原目录。
+
+```bash
+(
+  set -e
+  demo=$(mktemp -d)
+  cd "$demo"
+  printf 'pear\napple\npear\n' > fruit.txt
+  sort -u < fruit.txt > sorted.txt
+  cat sorted.txt
+  printf 'plum\n' >> sorted.txt
+  cat sorted.txt
+)
+```
+
+两次 `cat` 之间多了一行 `plum`。`>>` 把新内容追加到末尾。换成 `>`，第二次就只能看到 `plum` 了。
+
+这里的 `sort` 没有收到文件名参数。Bash 用 `<` 打开 `fruit.txt`，把它接到程序的**标准输入**（`stdin`，编号 0），再把**标准输出**（`stdout`，编号 1）接到 `sorted.txt` 上。管道连接的也是这两端。
+
+报错另有去处，叫**标准错误**（`stderr`，编号 2）。所以你用 `>` 保存了结果，终端上仍然可能有一条 `No such file or directory`。要把报错单独存起来可以用 `2> err.txt`，它同样会覆盖同名文件。
+
+能不能省掉 `sorted.txt`，直接写 `sort -u < fruit.txt > fruit.txt`？
+
+这样做连一行水果名都留不住。等 `sort` 开始读的时候，Bash 早就打开了输出文件，把同一个 `fruit.txt` 清空了。写脚本时，给输出单独选一个文件名。
+
+### 从命令到脚本
+
+下面是另一条调用脚本的命令。只看它的参数就好，练习目录里没有 `May logs`。
 
 ```console
-student:lab0-bash-git$ find workspace/maze -type f -name "*.log"
-workspace/maze/sector_a/app.log
-workspace/maze/sector b/server log.log
+$ ./collect.sh "May logs" "all tokens.txt"
 ```
 
-这里 `-type f` 表示只保留普通文件（跳过目录），`-name "*.log"` 里的引号不能省——如果不加引号，Shell 会在启动 `find` 之前就试图把 `*.log` 展开成当前目录里已有的文件名。
+在脚本里，`$0` 是脚本名，`$1` 是 `May logs`，`$2` 是 `all tokens.txt`，`$#` 是参数个数 2。回想第一次调用 `grep` 时的四个文件名。这里引用路径时仍然需要双引号。
 
-现在我们想从这些 `.log` 文件的内容中找出包含 `SECRET_TOKEN:` 的行。按关键词筛选文本的工具是 `grep`。你可能会顺手试着把它们用管道接起来：
-
-```console
-student:lab0-bash-git$ find workspace/maze -type f -name "*.log" | grep "SECRET_TOKEN:"
-```
-
-为什么一行都没找到？回头看第一条命令的输出。管道里流过的是两行路径，`grep` 只在这两行路径中搜索。即使文件里有线索，只要文件名里没有 `SECRET_TOKEN:`，它就什么也找不到。
-
-我们需要把路径作为参数交给 `grep`，让它自己打开文件。`find` 的 `-exec` 选项正好能做这件事。
-
-```console
-student:lab0-bash-git$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} +
-SECRET_TOKEN:phoenix-42
-SECRET_TOKEN:alpha-01
-SECRET_TOKEN:phoenix-42
-```
-
-`{}` 代表找到的路径，末尾的 `+` 让 `find` 把它们分批传给 `grep`。带空格的路径仍然是一个完整参数。没有匹配的文件时，`find` 不会启动 `grep`。`grep -h` 省略文件名前缀，只打印匹配的行。
-
-现在管道里的内容已经是线索了。把它交给 `sort -u` 就能排序并去重。
-
-```console
-student:lab0-bash-git$ find workspace/maze -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + | sort -u
-SECRET_TOKEN:alpha-01
-SECRET_TOKEN:phoenix-42
-```
-
-### 编写 Bash 脚本
-
-假设明天又拿到一份日志，目录叫 `My Logs`。如果把 `workspace/maze` 写死在命令里，就得先改脚本才能用。让脚本接受目录名和输出文件名两个参数，就可以这样调用它。
-
-```console
-$ ./collect.sh "My Logs" "all tokens.txt"
-```
-
-写脚本时会用到下面几条 Bash 语法。
-
-1. 变量赋值等号两边不能有空格。写 `foo=bar` 是赋值。如果写成 `foo = bar`，Shell 会以为你要运行一个叫 `foo` 的程序，并传给它 `=` 和 `bar` 两个参数。
-2. 单引号和双引号不一样。单引号 `'...'` 原样保留里面的字符，不会展开变量。双引号 `"..."` 会展开 `$foo`，同时保护路径里的空格不被拆开：
-   ```bash
-   foo=bar
-   echo "$foo"   # 输出 bar
-   echo '$foo'   # 输出 $foo
-   ```
-3. 位置参数。脚本里 `$0` 是脚本名，`$1`、`$2` 分别是传入的第一、第二个参数，`$#` 是参数个数。
-4. 退出码。`$?` 保存上一条命令的退出码。`0` 表示成功，其他值的含义要看具体命令。例如 `grep` 一行都没匹配到时返回 `1`。
-
-下面的 `[ "$#" -ne 2 ]` 检查参数个数是否不等于 2。如果参数个数不对，脚本会打印用法并以 `exit 1` 结束。
-
-可以从这段脚本开始，保留参数检查，把最后的 `exit 1` 替换成你的处理逻辑。
+下面的开头可以放进 `collect.sh`。第一行告诉系统用 Bash 运行脚本。先检查参数，再打开输出文件，这样即使把输入目录拼错了，也有机会保住上次的结果。
 
 ```bash
 #!/usr/bin/env bash
@@ -215,164 +187,151 @@ if [ ! -d "$TARGET_DIR" ]; then
     exit 1
 fi
 
-# TODO: 从目标目录读取日志，将结果写入指定文件
+# 在这里接着写
 exit 1
 ```
 
-第一行 `#!/usr/bin/env bash` 叫 Shebang，指定脚本使用的解释器。`>&2` 将提示送到标准错误。先检查输入目录，可以避免仅仅因为路径写错就把已有输出清空。
+`-ne` 表示不相等，`-d` 检查目录，`!` 取反。`>&2` 把提示送往标准错误。最后的 `exit 1` 只是占位，写完自己的部分就去掉它。
 
-想一想，脚本要怎样把上面示例里的固定目录换成第一个参数？第二个参数带空格时应怎样写？没有匹配时 `grep` 的退出码是什么？回到 [Lab 0](../lab0-bash-git/README.md) 的 Part A，用空目录和带空格的路径各试一次。
+有个很容易漏掉的测试。假设所有日志都查过了，确实没有一条线索。下面两行在普通交互式 Bash 里会打印什么？
 
----
-
-## 第二部分 · Git 怎样找到旧版本
-
-`git log` 里看不到的一次提交，为什么有时还能用 `git reflog` 找回来？先看 Git 怎么保存一份文件，再看分支名和提交之间有什么关系。
-
-### 快照和提交
-
-假设一个目录里有 100 个文件，你只改了 `a.txt`。下一次提交仍然要能还原这 100 个文件，但不需要为另外 99 个文件各存一份新副本。
-
-Git 用 `blob` 保存一份文件的内容，用 `tree` 记录目录里每个名字对应的 `blob` 或子目录的 `tree`。一次提交记录整个项目当时的快照。没改动的文件可以沿用原来的 `blob`。
-
-![Git 快照模型与 Blob 复用](images/git-snapshots.svg)
-
-除了快照，提交还记录作者、提交说明和父提交。初始提交没有父提交，普通提交有一个父提交，合并两条分支时会产生有两个父提交的合并提交。沿着父提交往回走可以找到过去的版本。这张图叫有向无环图（DAG），因为沿箭头一直走不会回到起点。
-
-用伪代码表示这些关系，`map<K, V>` 表示从键到值的映射。
-
-```text
-// 文件是一串原始字节
-type blob = array<byte>
-
-// 目录把名字映射到文件或子目录
-type tree = map<string, tree | blob>
-
-// 提交包含父提交列表、元信息和顶层快照
-type commit = struct {
-    parents: array<string>
-    author: string
-    message: string
-    snapshot: tree
-}
-
-type object = blob | tree | commit
+```console
+$ printf 'nothing here\n' | grep 'SECRET_TOKEN:'
+$ echo "$?"
+1
 ```
 
-Git 按内容给对象编号。下面以使用 SHA-1 的仓库为例，省略了对象编码细节。`id` 写成十六进制时有 40 位。
+`$?` 是上一条命令的退出码。`grep` 用 1 表示没有匹配项。对 `collect.sh` 来说，没找到线索也是一次成功的查找，题目要求生成空文件并返回 0。默认情况下管道取最后一条命令的退出码。如果启用了 `pipefail`，记得再试一次空输入。
 
-```text
-objects = map<string, object>
+现在去做 [Part A](../lab0-bash-git/README.md)。先试默认目录，再试一个带空格的目录。回到这一讲时，请仍从 `lab0-bash-git/` 开始。
 
-def store(obj):
-    id = sha1(obj)
-    objects[id] = obj
+## Git 里有两份同名的文件
 
-def load(id):
-    return objects[id]
-```
+设想你刚改完 `collect.sh`，运行 `git add collect.sh`，又发现自己忘了处理空目录。你改完这处，按了保存，随即执行 `git commit`。刚补上的几行会跟着提交吗？
 
-### 分支名和 `HEAD`
+这个问题可以拿两行文字试出来。我们另建一个小仓库，让 Git 自己告诉我们它保存了什么。
 
-提交一旦写好就不再改动。可我们说“把新改动提交到 `main` 上”时，`main` 每次都指向不同的提交。原因是 `main` 只是一个能更新的名字，Git 把这类名字叫作引用（reference）。
-
-```text
-references = map<string, string>   // 例如 "main" -> "4515d17a..."
-```
-
-新建分支时，Git 只需要记下新分支的名字和它指向的提交 ID，无需复制整个目录。在通常的分支操作中，`HEAD` 记录你当前检出的是哪一条分支。
-
-![Git 提交图、分支指针与 HEAD](images/git-dag-and-pointers.svg)
-
-沿着 `HEAD → main → 提交` 找到的是当前版本。沿父提交继续走，就是 `git log` 默认能看到的历史。换一条分支开始查，看到的历史也可能不同。
-
-### 工作区、暂存区和提交
-
-假设你同时改了两个文件，想先提交写好的那一个。用 `git add` 选中它，Git 会把这个版本记入暂存区（Index）。之后即使又在编辑器里改了它，`git commit` 保存的仍然是你暂存的版本。要提交刚刚做的修改，就再执行一次 `git add`。
-
-![Git 的三个工作区域与命令流向](images/git-three-areas.svg)
-
-### 在临时仓库做两次提交
-
-Git 会把 `user.name` 和 `user.email` 写进提交历史。缺少署名时可能看到 `Author identity unknown`。至于你能向哪个 GitHub 仓库推送，取决于登录的账号和仓库权限。交卷用的署名和 SSH 设置见[环境配置第 6 节](00-setup.md)。
-
-> 📌 **练习署名只在临时仓库里设置。** `git config --local` 只影响当前仓库，优先于全局设置。不要把练习身份设成 `--global`，那会改变其他仓库的默认署名。Lab 0 的 `workspace/git_rescue` 已经单独设好练习身份，无需再配。
-
-先从当前终端新建临时仓库。请在同一个终端中完成这段演练。`mktemp -d` 每次都生成新的空目录，`&&` 表示前一步成功才执行下一步。先单独执行第一段，确认输出的路径是新建的目录，任何一步失败都请停止。
+> 以下练习只在新建的临时目录里写文件。整段运行即可。`--local` 只给练习仓库设置署名，不会改动其他项目。`--global` 会影响其他未单独设置署名的仓库。提交课程作业时请用[自己的署名](00-setup.md)。
 
 ```bash
-git_demo=$(mktemp -d) && cd "$git_demo" && git init -b main && pwd
+(
+  set -e
+  demo=$(mktemp -d)
+  cd "$demo"
+  git init -q -b main
+  git config --local user.name "Practice Student"
+  git config --local user.email "student@example.local"
+  printf 'first version\n' > a.txt
+  git add a.txt
+  printf 'second version\n' > a.txt
+  git status --short
+  git commit -qm "Save a.txt"
+  cat a.txt
+  git show HEAD:a.txt
+  git status --short
+)
 ```
 
-确认目录后，设置练习身份并完成第一次提交。下文中的提交 ID 仅作示例，你看到的 ID 会有所不同。
+这段命令中有两次 `git status --short`。把两次状态和中间读到的文件内容放在一起看。
 
-```console
-$ git config --local user.name "Practice Student"
-$ git config --local user.email "student@example.local"
-$ echo "hello, git" > hello.txt
-$ git add hello.txt
-$ git status
-On branch main
-
-No commits yet
-
-Changes to be committed:
-        new file:   hello.txt
-
-$ git commit -m "Initial commit"
-[main (root-commit) 4515d17] Initial commit
- 1 file changed, 1 insertion(+)
+```text
+AM a.txt
+second version
+first version
+ M a.txt
 ```
 
-`git add` 暂存了 `hello.txt`，`git commit` 创建了第一次提交，并让 `main` 指向它。现在给文件加一行，再提交一次，看看图里多了什么。
+`git status --short` 在文件名前留了两列。第一列拿准备提交的版本（暂存区）和上一次提交比较。第二列拿你正在编辑的文件（工作区）和暂存区比较。
 
-```console
-$ echo "second line" >> hello.txt
-$ git add hello.txt
-$ git commit -m "Add second line"
-[main 35f60a8] Add second line
-$ git log --oneline --graph --all
-* 35f60a8 (HEAD -> main) Add second line
-* 4515d17 Initial commit
+所以第一行的 `A` 和 `M` 能同时出现。`a.txt` 是第一次加入暂存区的文件，还没提交，你又改过它了。
+
+接下来的两行解释了开头的问题。`cat a.txt` 打印你用编辑器能看到的内容。`git show HEAD:a.txt` 打印刚提交的内容，这里的 `HEAD` 代表刚完成的那次提交。提交以后，工作区仍然保留第二版，Git 记录下来的却是第一版。
+
+![工作区、暂存区和版本库](images/git-three-areas.svg)
+
+点一下保存，改的是**工作区**。`git add` 把这一刻的版本放进**暂存区**。`git commit` 根据暂存区建立一次提交。最后一行左边的 `A` 消失了，因为暂存区和新提交已经一致。右边的 `M` 留了下来，因为磁盘上的内容仍然和暂存的版本不同。
+
+如果想把刚补上的几行也交上去，该把第二次 `git add` 放在哪两条命令之间？试着改一改上面的练习，再看最后一次 `git status --short` 还有没有输出。
+
+### 一次提交里有多少个文件
+
+再添一份 `b.txt`。第一次提交包含两个文件，第二次只改了 `a.txt`。从第二次提交还能取出 `b.txt` 吗？
+
+![两个提交共用同一份 b.txt](images/git-snapshots.svg)
+
+看图中两个方框的第二行。它们都记着 `b.txt`，而且右边的编号相同。Git 给一份文件内容起的名字叫 **blob**。目录里每个名字对应哪个 blob 或子目录，则记在 **tree** 里。一次提交（commit）记下最上层的 tree、作者、提交说明和父提交等信息。这样每次提交都能还原当时的完整快照，没变的内容还可以复用。
+
+图中省略了大部分编号。用 SHA-1 的仓库里，完整的对象 ID 有 40 个十六进制字符。我们马上就要用其中一个编号把文件找回来。
+
+## 消失的 `treasure.txt`
+
+接下来直接做 [Part B](../lab0-bash-git/README.md)。从 `lab0-bash-git/` 出发，先单独运行下面这行。如果你已经在 `workspace/git_rescue/` 里，只运行 `git rev-parse --show-toplevel` 核对位置，不用再 `cd` 一次。
+
+```bash
+cd workspace/git_rescue && git rev-parse --show-toplevel
 ```
 
-`(HEAD -> main)` 出现在第二次提交旁边。沿着这条关系读，`HEAD` 指向 `main`，`main` 指向 `35f60a8`。
+> **先核对目录。** 输出必须以 `workspace/git_rescue` 结尾。用 `git status` 确认当前分支是 `main`，再继续。这个仓库有自己的 `.git` 和练习署名，和外面交作业用的仓库各有各的提交历史。
 
-### 两条分支都改了同一行
+刚初始化的仓库里有哪些提交？用下面两条命令看看。
 
-仍在 `"$git_demo"` 里。先用 `printf` 准备一份 `config.txt`，其中 `\n` 表示换行。提交后创建分支 `feature/shield` 并切换过去。
-
-```console
-$ printf "APP=gitlet-lab\nMODE=dev\n" > config.txt
-$ git add config.txt && git commit -m "Add base config"
-$ git branch feature/shield
-$ git switch feature/shield     # 旧版写法为 git checkout feature/shield
-Switched to branch 'feature/shield'
+```bash
+git status
+git log --oneline --graph --all
 ```
 
-`git branch` 创建了一个指向当前提交的分支。`git switch` 才把 `HEAD` 改为指向新分支。两条分支现在指向同一份快照，所以 `config.txt` 看起来没变。
+忽略编号和左右次序，你会看到三条提交说明。
 
-在 `feature/shield` 上把模式改成 `staging` 并启用护盾。提交后切回 `main`，你会看到原来的 `MODE=dev`。把它改成 `production`，再提交。
-
-```console
-$ printf "APP=gitlet-lab\nMODE=staging\nSHIELD=enabled\n" > config.txt
-$ git add config.txt && git commit -m "Enable shield on feature branch"
-$ git switch main
-Switched to branch 'main'
-$ printf "APP=gitlet-lab\nMODE=production\n" > config.txt
-$ git add config.txt && git commit -m "Switch mode to production"
+```text
+Switch mode to production
+Enable shield on feature branch
+Initial commit
 ```
 
-现在两条分支都改了 `MODE=dev` 这一行。Git 做三方合并时会比较共同祖先和两个分支的版本。它无法判断该保留哪种模式，于是停下来，请你决定。
+题面却说有人提交过 `Add secret treasure`。我们连 `--all` 都加了，为什么还找不到？
 
-```console
-$ git merge feature/shield
-Auto-merging config.txt
-CONFLICT (content): Merge conflict in config.txt
-Automatic merge failed; fix conflicts and then commit the result.
+`main` 和 `feature/shield` 是两个分支名。每个名字记着一个提交 ID。`HEAD` 在这里指向我们当前检出的分支 `main`。`git log --all` 从各个分支等引用出发，沿着提交里的父提交记录往回找。从这两条分支出发，最后都会走到 `Initial commit`。
+
+现在假设有人在 `main` 上又提交了一次，随后把 `main` 移回它原来指向的位置。新提交知道自己的父提交是谁。父提交却没有一张孩子的名单。从 `main` 往回走，当然就找不到刚才那个孩子了。
+
+### 换一个起点
+
+`git reflog` 能告诉你本地的 `HEAD` 先前去过哪里。看看你自己的输出里有没有像这样的两行。下面的 ID 只是示例。
+
+```text
+7a1c2d0 HEAD@{0}: reset: moving to HEAD~1
+9f4e8b1 HEAD@{1}: commit: Add secret treasure
 ```
 
-用 `cat config.txt` 或编辑器打开文件。默认的冲突标记如下。
+`HEAD~1` 表示沿第一个父提交往回走一步。初始化脚本已经在这个独立仓库里模拟过重置，不用再做一次。
+
+> ⚠️ **`git reset --hard` 可能丢掉未提交的修改。** reflog 能帮你找曾经提交过的版本，找不回只在编辑器里保存过的内容。它的记录也会过期。
+
+![分支退回以后，reflog 里仍能找到先前的提交](images/git-reset-reflog.svg)
+
+现在我们有了另一个起点。用 `git show <提交ID>` 看那次提交到底改了什么。尖括号和里面的文字一起换成你查到的编号。找到 `treasure.txt` 以后，用 `git cherry-pick <提交ID>` 把那次改动应用到当前分支。用 `git log --oneline` 看看 `main` 现在多了什么。
+
+### 两边的修改都要保留一点
+
+在合并之前，先比较这三次查看文件的结果。
+
+```bash
+git show main:config.txt
+git show feature/shield:config.txt
+git show "$(git merge-base main feature/shield):config.txt"
+```
+
+前两条沿用 `git show HEAD:a.txt` 的写法，把冒号前面的部分换成分支名。第三条中的 `$(...)` 让 Bash 先运行括号里的命令，把输出的公共祖先 ID 放到冒号前面。把三份文件里都一样的 `APP` 那一行略去，剩下的内容是
+
+```text
+共同祖先          main               feature/shield
+MODE=dev          MODE=production    MODE=staging
+                                     SHIELD=enabled
+```
+
+如果只看右边两列，你知道 `MODE` 不同。把左边那列也摆出来，才看得出两个人都改了它。Git 知道两个版本各自改了什么，却不知道你打算用哪种模式。
+
+在 `main` 上执行 `git merge feature/shield`。这次出现 `CONFLICT` 正是预期的结果。打开 `config.txt`，在默认的冲突格式下你会看到
 
 ```text
 APP=gitlet-lab
@@ -384,47 +343,25 @@ SHIELD=enabled
 >>>>>>> feature/shield
 ```
 
-`<<<<<<< HEAD` 到 `=======` 之间是当前分支（`main`）的版本，`=======` 到 `>>>>>>> feature/shield` 之间是被合并分支的版本。解决冲突的步骤很固定：
+从 `<<<<<<< HEAD` 到 `=======` 是你当前分支的内容，下面是另一条分支的内容。按题面要求编辑文件，去掉标记。`git add config.txt` 这次仍然是把你选定的版本放进暂存区，同时也告诉 Git 这个冲突解决了。最后用 `git commit --no-edit` 接受默认的合并说明。
 
-1. 编辑 `config.txt`，留下你最终想要的内容（例如保留 `APP=gitlet-lab`、`MODE=production`、`SHIELD=enabled`），并把 `<<<<<<<`、`=======`、`>>>>>>>` 三行标记删干净。在临时练习目录里，也可以直接用一条命令覆写：
-   ```bash
-   printf "APP=gitlet-lab\nMODE=production\nSHIELD=enabled\n" > config.txt
-   ```
-2. 运行 `git add config.txt`，告诉 Git 这个文件的冲突已经解决。
-3. 运行 `git commit --no-edit`（直接使用 Git 生成的默认合并说明，避免弹出终端编辑器），生成一个同时拥有两个父提交的合并提交。
+![合并提交有两条指向父提交的边](images/git-dag-and-pointers.svg)
 
-### `git log` 里少了一次提交
+图中 `C0` 是初始提交。`main` 上先改成生产模式（`C1`），再找回 `treasure.txt`（`C2`）。另一条分支从 `C0` 出发启用了护盾（`C3`）。`C4` 是刚才的合并提交。用 `git log --oneline --graph --all` 看自己的图。从最新提交出发，有几条路能走回最初那一次提交？如果只把文件改对就提交，没做合并，图上又会少哪条边？
 
-> 🛑 **硬重置可能丢失未提交的修改。** 只在刚创建的练习仓库中运行下面的演示。先运行 `pwd`、`echo "$git_demo"` 和 `git status`，确认两个目录一致且工作区干净。如果换过终端或不确定位置，跳过操作，直接阅读示例。reflog 只能帮助找回曾经提交过的内容。
+沿着箭头往回走，永远不会回到出发点。我们把这样的图叫作有向无环图（DAG）。到 Gitlet 的选做部分，你会亲自写一个程序，在这样的图里找出上面 `git merge-base` 找到的那次提交。
 
-接着在 `main` 上提交 `treasure.txt`。确认提交成功后，下面的 `git reset --hard HEAD~1` 会把当前分支退回到第一个父提交，同时把暂存区和工作区里的已追踪文件恢复到那次提交的状态。`HEAD~2` 则沿第一父提交再往前走一步。
+现在你在 `workspace/git_rescue`。回到 [Lab 0 的自测和交卷部分](../lab0-bash-git/README.md)，按说明回到课程根目录。用题面给出的脚本把练习历史导出为 `git_rescue.bundle`，和作业一起提交。
 
-```console
-$ echo "TREASURE_KEY=DEMO" > treasure.txt
-$ git add treasure.txt && git commit -m "Add secret treasure"
-$ [ -n "$git_demo" ] && [ "$PWD" = "$git_demo" ] && [ -d .git ] && git reset --hard HEAD~1
-HEAD is now at 7a1c2d0 Merge branch 'feature/shield'
-$ ls
-config.txt  hello.txt
-```
+## 常用的文件命令
 
-`treasure.txt` 不见了。现在运行 `git log`，也看不到 `Add secret treasure`。因为 `main` 已经退回到合并提交，沿着它的父提交往回走，自然找不到后来新增的提交。
+`ls -la` 会列出隐藏条目和权限。第一列开头的 `d` 表示目录，`-` 表示普通文件。后面的三组 `rwx` 分别是所有者、所属组、其他人的读、写、执行权限。忘了某个选项时可以试试 `命令 --help`。Linux 下也可以用 `man 命令` 查手册，按 `q` 退出。
 
-`git reflog` 记录的是本地引用曾经指向过哪些提交。刚才的重置也留下了记录。
+| 操作 | 命令 |
+| --- | --- |
+| 创建目录 | `mkdir`，一次建多层用 `mkdir -p a/b/c` |
+| 看文件开头或结尾 | `head`、`tail` |
+| 复制、移动或改名 | `cp` 复制文件，`cp -r` 复制目录，`mv` 移动或改名 |
+| 删除 | `rm` 删除文件，`rm -r` 递归删除目录 |
 
-```console
-$ git reflog
-7a1c2d0 (HEAD -> main) HEAD@{0}: reset: moving to HEAD~1
-9f4e8b1 HEAD@{1}: commit: Add secret treasure
-7a1c2d0 (HEAD -> main) HEAD@{2}: commit (merge): Merge branch 'feature/shield'
-```
-
-![git reset --hard 与 reflog 恢复提交示意图](images/git-reset-reflog.svg)
-
-看 `reset` 的下一行。示例中 `Add secret treasure` 的 ID 是 `9f4e8b1`。换成你查到的 ID，用 `git show 9f4e8b1` 确认内容。reflog 记录会过期，找到需要的提交后应尽快恢复。
-
-如果只想找回这次改动，使用 `git cherry-pick 9f4e8b1`。Git 会把改动应用到当前分支上，保留你在重置之后做的其他提交。
-
-另一种做法是把分支直接移回原来的提交。`git reset --hard 9f4e8b1` 会同时覆盖暂存区和工作区，还可能让后来做的提交从分支历史中消失。**本练习用前一种方法即可。**
-
-结束临时仓库的练习后，请回到课程仓库的 `test-lab/lab0-bash-git/` 目录。用 `pwd` 确认位置，再按 [Lab 0 的 Part B](../lab0-bash-git/README.md) 进入 `workspace/git_rescue/`。
+> ⚠️ `cp` 和 `mv` 可能覆盖同名文件。`rm` 删除的内容通常不会进回收站。做 Lab 0 不需要手动删除练习目录。

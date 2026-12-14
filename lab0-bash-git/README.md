@@ -8,7 +8,7 @@
 
 ## 准备练习目录
 
-从课程根目录进入 `lab0-bash-git/`，运行初始化脚本。
+如果已经按第 01 讲生成了日志，直接从 Part A 开始。第一次做实验时，在课程根目录运行下面这行命令。
 
 ```bash
 cd lab0-bash-git && python3 starter/setup_lab0.py
@@ -54,9 +54,11 @@ cat tokens.txt
 
 ## Part B · 找回 `treasure.txt` 并合并分支
 
+[第 01 讲](../docs/01-bash-and-git.md)里“消失的 `treasure.txt`”一节用的就是本题的练习仓库。如果已经跟着讲义做完合并，直接到本节末尾检查提交图，然后自测和交卷。
+
 有人在 `main` 上提交了 `treasure.txt`，提交说明里有 `Add secret treasure`。后来执行了一次 `git reset --hard HEAD~1`，现在从 `main` 往回查已经看不到它了。另一个分支 `feature/shield` 也有一项要合进来的修改。
 
-从 `lab0-bash-git/` 进入练习仓库。先单独运行下面这行，确认输出的路径以 `workspace/git_rescue` 结尾。
+从 `lab0-bash-git/` 进入练习仓库。如果已经在里面，只运行 `git rev-parse --show-toplevel`。确认输出的路径以 `workspace/git_rescue` 结尾。
 
 ```bash
 cd workspace/git_rescue && git rev-parse --show-toplevel

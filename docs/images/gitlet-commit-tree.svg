@@ -43,31 +43,31 @@
   </defs>
   <rect class="bg" x="0" y="0" width="760" height="320" rx="10"/>
 
-  <text class="title" x="380" y="28" text-anchor="middle">Gitlet 内部结构：Commit 提交树、Blob 快照与分支指针</text>
+  <text class="title" x="380" y="28" text-anchor="middle">从 HEAD 找到一份 wug.txt</text>
 
   <!-- C0 -->
   <rect class="commit" x="32" y="96" width="128" height="68"/>
-  <text class="code" x="96" y="116" text-anchor="middle" font-weight="600">C0 (a0da...)</text>
+  <text class="code" x="96" y="116" text-anchor="middle" font-weight="600">C0</text>
   <text class="sub" x="96" y="135" text-anchor="middle">"initial commit"</text>
   <text class="code-sm" x="96" y="153" text-anchor="middle">blobs: {}</text>
 
   <!-- C1 -->
   <rect class="commit" x="210" y="96" width="142" height="68"/>
-  <text class="code" x="281" y="116" text-anchor="middle" font-weight="600">C1 (3b91...)</text>
+  <text class="code" x="281" y="116" text-anchor="middle" font-weight="600">C1</text>
   <text class="sub" x="281" y="135" text-anchor="middle">"add wug"</text>
-  <text class="code-sm" x="281" y="153" text-anchor="middle">wug.txt -&gt; 11af...</text>
+  <text class="code-sm" x="281" y="153" text-anchor="middle">wug.txt -&gt; 6206...</text>
 
   <!-- C2 (master) -->
   <rect class="commit" x="412" y="54" width="155" height="68"/>
-  <text class="code" x="489" y="74" text-anchor="middle" font-weight="600">C2 (8c20...)</text>
+  <text class="code" x="489" y="74" text-anchor="middle" font-weight="600">C2</text>
   <text class="sub" x="489" y="93" text-anchor="middle">"Plan A"</text>
-  <text class="code-sm" x="489" y="111" text-anchor="middle">wug.txt -&gt; 77e2...</text>
+  <text class="code-sm" x="489" y="111" text-anchor="middle">wug.txt -&gt; 4fda...</text>
 
   <!-- C3 (dev) -->
   <rect class="commit" x="412" y="148" width="155" height="68"/>
-  <text class="code" x="489" y="168" text-anchor="middle" font-weight="600">C3 (5d04...)</text>
+  <text class="code" x="489" y="168" text-anchor="middle" font-weight="600">C3</text>
   <text class="sub" x="489" y="187" text-anchor="middle">"Plan B"</text>
-  <text class="code-sm" x="489" y="205" text-anchor="middle">wug.txt -&gt; 99b1...</text>
+  <text class="code-sm" x="489" y="205" text-anchor="middle">wug.txt -&gt; 498d...</text>
 
   <!-- Parent links -->
   <path class="arrow" d="M 210 130 L 168 130"/>
@@ -89,15 +89,15 @@
 
   <!-- Blobs bottom -->
   <rect class="blob" x="195" y="248" width="140" height="48"/>
-  <text class="code-sm" x="265" y="268" text-anchor="middle">Blob 11af...</text>
+  <text class="code-sm" x="265" y="268" text-anchor="middle">Blob 6206...</text>
   <text class="sub" x="265" y="285" text-anchor="middle">"wug v1"</text>
 
   <rect class="blob" x="375" y="248" width="140" height="48"/>
-  <text class="code-sm" x="445" y="268" text-anchor="middle">Blob 77e2...</text>
+  <text class="code-sm" x="445" y="268" text-anchor="middle">Blob 4fda...</text>
   <text class="sub" x="445" y="285" text-anchor="middle">"wug plan A"</text>
 
   <rect class="blob" x="555" y="248" width="140" height="48"/>
-  <text class="code-sm" x="625" y="268" text-anchor="middle">Blob 99b1...</text>
+  <text class="code-sm" x="625" y="268" text-anchor="middle">Blob 498d...</text>
   <text class="sub" x="625" y="285" text-anchor="middle">"wug plan B"</text>
 
   <path class="arrow-dash" d="M 275 164 L 268 242"/>

@@ -1,123 +1,142 @@
-# 03. CMake、文件系统与对象持久化
+# 03. 程序退出以后
 
-执行 `gitlet add hello.txt` 后，程序就退出了。下一次执行 `gitlet status` 时，连 `main` 都要重新运行。它从哪里知道你刚才暂存了什么？
+在第 01 讲里，我们做过一次有点奇怪的提交。写好 `a.txt`，执行 `git add a.txt`，接着把文件内容全部换掉。最后提交的却是第一版。
 
-Lab 1 的比赛结束后，下次启动可以重新创建角色。Gitlet 却必须把暂存的版本留给下一次运行。把数据保存下来，让以后的进程还能读到，这叫**持久化**。在这个项目里，我们把数据存在当前目录的 `.gitlet/` 中。
+有个细节当时没提。等你动手写第二版的时候，运行 `add` 的那个进程早就退出了。等你运行 `commit`，磁盘上的 `a.txt` 也已经变成了第二版。第一版总得在别处留一份。
 
-## 1. 命令行参数与错误处理约定
+我们来写个小程序 `save`，只做 Git 在这里做的那一件事。下面是希望它能做到的效果。
 
-试着数一数，这条命令会给 `main(int argc, char* argv[])` 传几个参数？
+> 这段只展示用法。`> a.txt` 会覆盖同名文件。到下文“亲自运行一次”时，我们会在新建的临时目录里试它。
 
 ```console
-$ ./gitlet commit "Fix parser bug"
+$ printf 'first version\n' > a.txt
+$ ./save a.txt
+$ printf 'second version\n' > a.txt
+$ ./save
+first version
 ```
 
-Bash 会把引号内的提交信息当作一个参数。连同程序名和命令名，一共是三个。
+给它一个文件名，就保存文件的内容。不给文件名，就打印上次保存的内容。先不用管提交、分支和时间戳。只要这个小程序能工作，我们就已经解决了 Gitlet 的一个问题。
+
+## 第一次尝试
+
+你也许会想，找个字符串存起来，下一次再把它打印出来。用课程提供的 [Utils.hpp](../common/include/Utils.hpp)，`main` 可以写得很短。
+
+```cpp
+int main(int argc, char* argv[]) {
+    static std::string saved;
+    if (argc == 2) {
+        saved = utils::readContents(argv[1]);
+    } else {
+        std::cout << saved;
+    }
+}
+```
+
+运行 `./save a.txt` 时，`argc` 是 2。`argv[0]` 是程序名，`argv[1]` 是 `"a.txt"`。如果文件名里有空格，写成 `./save "my file.txt"`，`argc` 仍然是 2。第 01 讲里给文件名加引号的理由在这里也适用。
+
+上面的程序能读到第一版。甚至在赋值的下一行加一句 `std::cout << saved;`，你也能看到它。可是接着运行 `./save`，屏幕上什么都没有。
+
+`static` 确实能让一个局部变量在同一个进程的多次函数调用之间保留值。但这里 `main` 一共运行了两次，各自在自己的进程里。第二次得到的是一个刚刚初始化的空字符串。换成全局变量，结果也一样。
+
+## 把保存的内容放到哪里
+
+让第一个进程往磁盘写一个文件，第二个进程就有东西可读了。把数据留给以后的程序运行使用，叫作**持久化**。
+
+我们把副本放在 `.notes/saved`。程序只需要记住这个约定，两次运行就能找到同一份数据。暂时假定参数正确，文件也都能打开。
+
+```cpp
+#include "Utils.hpp"
+#include <filesystem>
+#include <iostream>
+
+int main(int argc, char* argv[]) {
+    namespace fs = std::filesystem;
+    fs::path copy = fs::current_path() / ".notes" / "saved";
+    if (argc == 2) {
+        utils::writeContents(copy, utils::readContents(argv[1]));
+    } else {
+        std::cout << utils::readContents(copy);
+    }
+}
+```
+
+`fs::path` 表示文件系统路径。在两个路径之间写 `/` 就能把它们接起来。`utils::writeContents` 会在需要时创建父目录，随后覆盖指定文件。你也可以用 `fs::create_directories` 自己建目录。
+
+`fs::current_path()` 还有一个值得试验的地方。假设 `save` 放在一个目录里，我们却在另一个目录里运行它。副本会出现在哪里？
+
+### 亲自运行一次
+
+> ⚠️ **请从课程根目录整段运行。** 下面的例子只往新建的临时目录里写文件。括号里的命令出错就停止，结束后仍在原来的目录。如果你用 Clang，可以把 `g++` 换成 `clang++`。
+
+```bash
+(
+  set -e
+  demo=$(mktemp -d)
+  echo "练习目录 $demo"
+  g++ -std=c++17 -Icommon/include common/src/Utils.cpp -x c++ - -o "$demo/save" <<'CPP'
+#include "Utils.hpp"
+#include <filesystem>
+#include <iostream>
+
+int main(int argc, char* argv[]) {
+    namespace fs = std::filesystem;
+    fs::path copy = fs::current_path() / ".notes" / "saved";
+    if (argc == 2) {
+        utils::writeContents(copy, utils::readContents(argv[1]));
+    } else {
+        std::cout << utils::readContents(copy);
+    }
+}
+CPP
+  cd "$demo"
+  mkdir work
+  cd work
+  printf 'first version\n' > a.txt
+  ../save a.txt
+  printf 'second version\n' > a.txt
+  cat a.txt
+  ../save
+  ls -a
+)
+```
+
+这段命令看起来长，主要是因为把源代码也放在了里面。Bash 会把两处 `CPP` 之间的文字交给编译器。`-Icommon/include` 告诉它到哪里找头文件，`common/src/Utils.cpp` 则提供了读写文件的实现。
+
+先看 `cat` 和 `../save` 的输出。
 
 ```text
-argc    = 3
-argv[0] = "./gitlet"
-argv[1] = "commit"
-argv[2] = "Fix parser bug"
+second version
+first version
 ```
 
-[main.cpp](../proj-gitlet/src/main.cpp) 把 `argv[1]` 转成 `std::string` 再比较命令名。直接用 `==` 比较两个 `char*` 比较的是地址。
+再看 `ls -a`。你应该能在 `work` 下找到 `.notes`，尽管可执行程序 `save` 放在它的上一级。两个进程都从 `work` 启动，`current_path()` 返回的都是 `work`。这就解释了为什么同一个 Git 能在你的电脑上管理许多仓库。在 Gitlet 里，`init` 也应该把 `.gitlet/` 建在运行命令的目录里。
 
-命令成功时，把输出写入 `std::cout`，返回 `0`。如果用户要添加的文件不存在，就让 `main` 里的异常处理代码向 `std::cerr` 说明原因并返回 `1`。测试会检查错误信息和退出码，程序崩溃不算正常报错。
+**试一试。** 在上面 `../save a.txt` 的下一行再加一条 `printf 'third version\n' > .notes/saved`。别改其他地方。猜猜 `cat a.txt` 和 `../save` 这次各打印什么，再运行整段命令。这个实验能区分“重新打开了原文件”和“读了保存的副本”这两种解释。
 
-在 `Repository` 中发现错误时，可以包含 `<stdexcept>`，抛出 `std::runtime_error("File does not exist.")`。异常传到 `main` 的 `catch` 之前，沿途退出作用域的局部对象会正常析构。直接调用 `std::exit` 会跳过这些局部对象的析构。
+## 给这份文件加一条说明
+
+刚才的程序只保存正文。现在想连标题一起保存。比如标题是 `day 1`，正文是 `a=b`。两者都是字符串。
 
 ```cpp
-try {
-    // 分发并执行命令
-} catch (const std::exception& e) {
-    std::cerr << e.what() << "\n";
-    return 1;
-}
+struct Note {
+    std::string title;
+    std::string body;
+};
 ```
 
-这段异常处理已经写在 `main.cpp` 里了。抛出异常能停止后续操作，但撤销不了已经写入的文件。所以在覆盖文件之前，要先做完所有必要的检查。
+能直接把 `sizeof(Note)` 个字节写到文件里吗？想想一篇只有一个字的笔记和一篇有一万个字的笔记。两者的 `sizeof(Note)` 完全相同。长字符串的内容可能存放在对象外面。把对象里的地址写下来，下一个进程也不能用它找回正文。
 
-## 2. 加了一个源文件，为什么还报错
+我们得约定一种写法，让另一个进程看着文件就能把两个字段分开。例如每个字段占一行。
 
-假设你在 `Commit.hpp` 中声明了一个方法，又在 `Commit.cpp` 中写了实现。如果构建时仍然报 `undefined reference to ...`，先分清报错发生在哪一步。
-
-1. **编译**把每个 `.cpp` 分别翻译成目标文件（`.o` 或 `.obj`）。缺少头文件、语法错误通常在这里报出来。
-2. **链接**把目标文件和公共工具库 `course_utils` 组合成可执行程序。如果声明能找到，但实现没有参与构建，链接器就找不到被调用的方法。
-
-打开 `proj-gitlet/CMakeLists.txt`：
-
-```cmake
-add_executable(gitlet
-    src/main.cpp
-    src/Repository.cpp
-)
-
-target_include_directories(gitlet PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
-
-target_link_libraries(gitlet PRIVATE
-    course_utils
-)
-
-target_compile_features(gitlet PRIVATE cxx_std_17)
+```text
+title=day 1
+body=a=b
 ```
 
-如果后面你决定把 `Commit`、`StagingArea` 等类拆成 `src/Commit.cpp` 等独立源文件，只要把新文件名加进 `add_executable(gitlet ...)` 列表里，重新构建即可。
+把对象的各个字段写成约定好的字节串叫**序列化**。反过来，读出这些字节，重新构造对象，叫**反序列化**。
 
-Lab 1 的测试可以在一个进程里连续调用多个方法。Gitlet 的 Python 测试则会等 `init` 进程退出后，再启动一个新进程执行 `log`。把提交存在全局变量或 `static` 变量里过不了这项测试。
-
-## 3. `.gitlet/` 应该建在哪里
-
-假设可执行文件在 `/home/student/bin/gitlet`，你却在 `/tmp/myrepo` 运行它。`init` 应当创建 `/tmp/myrepo/.gitlet/`。程序启动时的工作目录取决于你在哪儿运行命令，和程序本身放在哪儿无关。
-
-C++17 标准库 `<filesystem>`（常简写为 `namespace fs = std::filesystem;`）能自动处理 Linux 的 `/` 与 Windows 的 `\`。拼接路径直接用 `fs::path` 重载的 `/` 运算符即可：
-
-```cpp
-namespace fs = std::filesystem;
-
-fs::path cwd = fs::current_path();
-fs::path gitletDir = cwd / ".gitlet";
-fs::path headsDir = gitletDir / "refs" / "heads";
-fs::create_directories(headsDir);   // 类似 mkdir -p，目录已存在时不报错
-```
-
-判断某个路径能不能当文件读取时，建议传入 `std::error_code` 调用 `fs::is_regular_file`（出错时把错误码填进 `ec` 而不抛异常，还能避免把同名子目录当文件打开）：
-
-```cpp
-std::error_code ec;
-if (fs::is_regular_file(gitletDir / "HEAD", ec)) {
-    // 确认是普通文件后再读取
-}
-```
-
-课程在 `common/include/Utils.hpp` 里封装了一套零依赖的文件系统与哈希工具：
-
-- `utils::readContents(path)`：以二进制模式把整个普通文件读成一个 `std::string`（否则抛出 `std::runtime_error`）。
-- `utils::writeContents(path, content)`：以二进制模式覆盖写入文件（父目录不存在时会自动创建）。
-- `utils::plainFilenamesIn(dir)`：返回 `dir` 下全部普通文件名（忽略子目录），按标准 ASCII 字典序升序排列。
-- `utils::removeRegularFile(path)`：若 `path` 是普通文件则安全删除并返回 `true`，否则返回 `false`。
-- `utils::sha1(data)`：计算原始字节串的 40 位小写十六进制 SHA-1 字符串。
-- `utils::formatUtcTimestamp(ts)` / `utils::currentUtcTimestamp()`：生成统一格式的 UTC 时间字符串（如 `Thu Jan 01 00:00:00 1970 +0000`），避开各系统的时区差异。
-
----
-
-## 4. 二进制 I/O、纯文本序列化与 SHA-1
-
-### 为什么文件读写要开二进制模式
-
-如果不带 `std::ios::binary` 打开文件流，Windows 运行库会在写出时把 `\n` 转成 `\r\n`、读入时再转回来，导致同一个文件在不同系统算出不同的内容哈希。`utils::readContents` 和 `utils::writeContents` 内部都已统一开启 `std::ios::binary`，而 `std::string` 本身记录了精确长度，可以完整保存含 `\0` 或 `\r\n` 的任意字节。直接复用它们即可。
-
-### 纯文本序列化与反序列化
-
-把含有 `std::string` 的对象直接用 `fwrite(&obj, sizeof(obj), 1, fp)` 写到磁盘，会有什么问题？字符串的一部分数据可能在对象外面。即使保存了指向那段内存的地址，下一个进程也不能靠这个地址找回文本。
-
-我们需要约定一种格式，把各字段的值写成字节串，这一步叫**序列化**。下次运行时按同一格式读出各字段、还原对象，叫**反序列化**。项目要求提交和暂存记录用纯文本表示。文件本身的内容仍按原始字节保存。
-
-![一个进程写入对象，另一个进程读回对象](images/persistence-lifecycle.svg)
-
-先试一个有局限的格式。下面的笔记每行保存一个字段。`std::ostringstream` 负责写，`std::istringstream` 和 `std::getline` 负责逐行读。每行只在第一个等号处分开，这样正文中的其他等号和空格就能留下来。
+下面是一个能处理刚才那份笔记的版本。用到了 `<string>` 和 `<sstream>`。读的时候请特别注意，遇到第二个等号时会发生什么。
 
 ```cpp
 struct Note {
@@ -156,7 +175,22 @@ struct Note {
 };
 ```
 
-让 `title` 等于 `"day 1"`，`body` 等于 `"a=b\nnext line"`。猜猜 `Note::deserialize(n.serialize())` 会读回什么，再看看实际写出的三行。
+和第 02 讲中拼接角色描述一样，`std::ostringstream` 让我们可以分几次写入，最后取出一个字符串。`std::istringstream` 刚好反过来，给它一个字符串，就能用 `std::getline` 一行行读出来。
+
+程序找到每行的**第一个**等号，`substr(0, pos)` 取出左边的名字，`substr(pos + 1)` 一直取到行尾。所以 `body=a=b` 里的第二个等号会保留下来。找不到等号时 `find` 返回 `std::string::npos`，代码会跳过那一行。
+
+### 一个能通过的测试，和一个过不了的测试
+
+下面两条断言中，第一条能通过。先试着判断第二条为什么会失败。
+
+```cpp
+Note n{"day 1", "a=b\nnext line"};
+Note copy = Note::deserialize(n.serialize());
+assert(copy.title == n.title);
+assert(copy.body == n.body);
+```
+
+`assert` 来自 `<cassert>`。可以暂时不看代码，直接把 `n.serialize()` 的结果写在纸上。
 
 ```text
 title=day 1
@@ -164,24 +198,94 @@ body=a=b
 next line
 ```
 
-第二行保住了正文里的等号。第三行却没有等号，读到它时程序会执行 `continue`。于是正文只剩 `a=b`。
+写入时没有少一个字。读到第二行时，程序已经把 `a=b` 当成了完整的正文。第三行连等号也没有，直接跳过了。
 
-可以在正文之前记录它的字节数，也可以约定从 `body=` 之后一直读到文件末尾。用后一种方法时，写完 `body` 就停，不要再追加示例里的 `"\n"`。如果正文自己带了末尾换行，就原样保留。试着分别保存 `"a=b\nnext line"` 和 `"a=b\nnext line\n"`，看能不能区分这两份笔记。Gitlet 的提交信息也有这个问题。
+如果你打算删掉 `continue`，再考虑一份正文为 `"a=b\ntitle=day 2"` 的笔记。它的最后一行有等号。这一次，连标题也会读错。
 
-### SHA-1 内容指纹
+问题出在格式上。我们一面用换行表示字段结束，一面又允许正文中出现换行。读到换行的那个进程无法知道当初是哪一种意思。
 
-`utils::sha1(data)` 会为任意长度的数据生成一个固定的 40 位小写十六进制指纹：
+假定标题仍然只有一行，可以约定 `body=` 之后直到文件末尾都是正文。这样写完正文就得停手，原来序列化函数里最后追加的那个 `"\n"` 也得去掉。另一种办法是先记录正文的字节数，读回时只读那么多字节。
+
+**检查你的格式。** 想想 `""`、`"a=b"`、`"a=b\n"` 三种正文。任选一种方案，分别写出它们在磁盘上的样子。给你写出的文件，另一个人不看原文，能分辨出哪一份末尾有换行吗？
+
+接下来你会给提交设计格式。提交信息可以有多行，追踪的文件名里还可能有空格。每设计好一种写法，都可以用同一个办法检查它。
+
+![一次提交怎样由一个进程写出，再由另一个进程读回](images/persistence-lifecycle.svg)
+
+## 保存第二个版本
+
+回想一下刚才的练习。`cat a.txt` 打印了第二版，`../save` 打印了第一版。假如在退出练习目录之前再执行一次 `../save a.txt`，以后还能找回第一版吗？
+
+两次保存写的都是 `.notes/saved`。第二版一写进去，第一版就没了。要同时保留两个版本，得给两份内容分别取名字。
+
+用 `a.txt.1`、`a.txt.2` 也行，直到你又把内容改回了第一版。要是想知道这个版本以前是否保存过，难道得把旧文件一个个打开来比？
+
+Gitlet 用文件内容计算一个名字。`utils::sha1` 接受一个字节串，返回 40 个小写十六进制字符。例如
 
 ```text
 utils::sha1("hello") -> "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d"
 utils::sha1("hellp") -> "d4baaad7a68a379b1e133e0fea0603051b0124ca"
 ```
 
-相同的字节在不同机器上会算出同一个哈希。这里两个单词只差最后一个字母，结果已经大不相同。Gitlet 用这种哈希给文件内容和提交编号。
+只要内容还是 `hello`，计算出来的名字就和第一行相同。以后在别的目录里碰到同样的五个字节，也会得到这个名字。Gitlet 就用这个哈希作为文件内容的 ID。
 
-## 5. 运行 `init` 后，检查磁盘上多了什么
+有个小细节值得留意。`echo hello > a.txt` 写入的通常是**六个**字节。最后的换行也参与计算。不必写文件，直接在 Bash 里分别运行 `echo hello | wc -c` 和 `printf 'hello' | wc -c`。`wc -c` 数的是从管道里读到的字节数，只有后者是 5。
 
-写完 `init` 再来做这个练习。先对照你的设计，列出 `.gitlet/` 里应该出现的文件。下面假定你用 `HEAD` 文件记录当前分支，如果设计中用了其他名字，请相应调整最后一行。
+这也是课程的读写函数都用 `std::ios::binary` 的原因。Windows 的文本模式可能在 `\n` 和 `\r\n` 之间转换。对 Gitlet 来说，用户写进文件的每一个字节都应该能原样取回。`std::string` 自己记录长度，也能保存中间含有 `\0` 的内容。
+
+## 从 `save` 到 `gitlet commit`
+
+打开 [Gitlet 的 main.cpp](../proj-gitlet/src/main.cpp)，看看它怎么处理下面的命令。
+
+```console
+$ ./gitlet commit "Fix parser bug"
+```
+
+这回 `argc` 是 3。`argv[1]` 是 `"commit"`，`argv[2]` 是完整的提交信息。程序先把 `argv[1]` 转成 `std::string` 再比较命令名。直接用 `==` 比较两个 `char*` 比较的是地址。
+
+刚才的 `save` 对错误只字未提。第一次运行就要求它读回笔记，`utils::readContents` 会因为找不到文件而抛出异常。Gitlet 接到不合理的请求也得处理，例如用户要添加的文件根本不存在。
+
+你可以在 `Repository` 里抛出 `std::runtime_error`（需要 `<stdexcept>`）。`main` 里已经有下面这段处理逻辑。
+
+```cpp
+try {
+    // 调用对应的命令
+} catch (const std::exception& e) {
+    std::cerr << e.what() << "\n";
+    return 1;
+}
+```
+
+成功时把正常输出交给 `std::cout`，返回 0。出错时，`std::cerr` 把说明写到第 01 讲里的标准错误，返回 1。测试脚本会分开检查这两项。抛出异常时，沿途退出作用域的局部对象会正常析构，直接调用 `std::exit` 会跳过它们。两者都不能撤销已经写到磁盘上的内容。
+
+### 为什么我写了 `Commit.cpp`，链接器还说找不到
+
+刚才我们直接把 `Utils.cpp` 交给了编译器。在课程项目里，文件清单写在 [CMakeLists.txt](../proj-gitlet/CMakeLists.txt) 中。
+
+```cmake
+add_executable(gitlet
+    src/main.cpp
+    src/Repository.cpp
+)
+
+target_include_directories(gitlet PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(gitlet PRIVATE
+    course_utils
+)
+
+target_compile_features(gitlet PRIVATE cxx_std_17)
+```
+
+先看 `add_executable`。这里列出的每一个 `.cpp` 都会单独编译成目标文件（`.o` 或 `.obj`）。`target_include_directories` 指定查找头文件的目录，`target_compile_features` 要求使用 C++17。
+
+如果少了 `Commit.hpp`，编译器见不到声明，编译这一步就会出错。如果头文件在，方法也声明了，却没把新写的 `src/Commit.cpp` 加进上面的列表，就可能在下一步看到 `undefined reference to ...`。这一步叫**链接**，它要把所有调用和实际定义配起来。`target_link_libraries` 让链接器也能找到公共库 `course_utils` 里的定义。
+
+### 写完 `init` 再试一次
+
+先对照你的设计，列出 `.gitlet/` 里应该出现的文件。下面假定你用 `HEAD` 文件记录当前分支，如果设计中用了其他名字，请相应调整最后一行。
 
 > ⚠️ **请只在新建的空目录里调试。** Gitlet 会在当前目录中写入、覆盖或删除文件。以下命令在课程根目录整段运行，打印的目录可用于后续排查。括号内命令出错即停止，退出后回到原目录。
 
@@ -202,4 +306,17 @@ utils::sha1("hellp") -> "d4baaad7a68a379b1e133e0fea0603051b0124ca"
 
 Windows 上生成的程序名为 `gitlet.exe`，在 `MSYS2 UCRT64` 里可以省略 `.exe`。沿着 `HEAD` 找到 `master`，再沿着分支记录找到初始提交。下一条命令 `log` 也得走完这条路径。如果哪一步读不到数据，就对照上一步写出的文件名和内容检查。
 
-接下来读[第 04 讲](04-gitlet-architecture.md)，设计你的仓库。
+[第 04 讲](04-gitlet-architecture.md)会从 `save` 还没有解决的问题开始。文件内容已经有了自己的 ID。现在还缺一条记录，能告诉我们某次提交中的 `a.txt` 究竟该读哪一份。
+
+## 常用的文件操作
+
+[Utils.hpp](../common/include/Utils.hpp) 中的函数可以直接调用。
+
+| 想做的事 | 函数 |
+| --- | --- |
+| 读、写原始字节 | `utils::readContents(path)` 和 `utils::writeContents(path, content)`。写入会覆盖同名文件 |
+| 列出当前目录下的普通文件 | `utils::plainFilenamesIn(dir)`。只返回文件名，已按字典序排好 |
+| 检查路径是否为普通文件 | `std::filesystem::is_regular_file(path, ec)`，用 `std::error_code ec` 接收错误 |
+| 删除普通文件 | `utils::removeRegularFile(path)`，成功删除时返回 `true` |
+| 给字节串计算 ID | `utils::sha1(data)` |
+| 生成 UTC 时间字符串 | 初始提交用 `utils::formatUtcTimestamp(0)`，其余用 `utils::currentUtcTimestamp()` |

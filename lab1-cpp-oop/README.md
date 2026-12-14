@@ -2,7 +2,15 @@
 
 打开 [src/main.cpp](src/main.cpp)。战士 Arthur 和两只哥布林 Grik、Brik 依次进入竞技场。Arthur 先和 Grik 决斗，胜者再和 Brik 交手。谁能留到最后？
 
-程序已经写好了这场比赛的开头和结尾。你的任务是补全 `src/` 中的 `TODO`，让角色能攻击、受伤，按规则决出胜负。程序还会单独检查一个背包，背包里的物品不参与战斗。
+在课程根目录运行下面三条命令。每次想看修改后的结果，都可以重新运行这三条。
+
+```bash
+cmake -S . -B build/lab1 -DCOURSE_LAB=lab1
+cmake --build build/lab1 --target dungeon_demo
+./build/lab1/lab1-cpp-oop/dungeon_demo
+```
+
+先看最后一行。程序明明往背包里放了三瓶药，运行初始代码却会看到 `Inventory total items: 0`。从这里开始，补全 `src/` 中的 `TODO`。等背包能数对物品，再回过头来写比赛。背包里的药不参与战斗。
 
 [第 02 讲](../docs/02-cpp-from-c-and-oop.md)介绍了会用到的 C++17 语法。类的接口都在 [include/](include/) 中，无需修改。建议按下面的顺序实现这三个文件。
 
@@ -88,15 +96,7 @@ cmake --build build/lab1 --target lab1_public_tests
 ./build/lab1/lab1-cpp-oop/lab1_public_tests "Inventory"
 ```
 
-最后回到开头那场比赛。运行演示程序，看看结果和你推算的是否相同。
-
-```bash
-cmake -S . -B build/lab1 -DCOURSE_LAB=lab1
-cmake --build build/lab1 --target dungeon_demo
-./build/lab1/lab1-cpp-oop/dungeon_demo
-```
-
-预期输出如下。
+最后用本页开头的三条命令再跑一次比赛。按照上面的规则，Arthur 应该能活到最后。程序的完整输出应该是
 
 ```text
 === Mini Text Dungeon Arena ===

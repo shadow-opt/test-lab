@@ -1,6 +1,8 @@
 # 2026 年竞技机器人队纳新 · 软件方向基础考核
 
-你会先用 Bash 从日志中找出线索，用 Git 找回一次提交。接着，你要用 C++ 写一场回合制比赛。最后一个项目叫 Gitlet，你会把在 Lab 0 里用过的几条版本控制命令自己实现一遍。
+一个队友说他昨天刚提交过 `treasure.txt`。你把仓库里的提交记录从头翻到尾，连这个文件的名字都没见到。还能把它找回来吗？
+
+在 Lab 0 里，你会先用 Bash 搜索一批日志，再到一个真正的 Git 仓库里找回这份文件。Lab 1 换个题目，用一场回合制比赛练习 C++。最后我们再回到开头的问题，看看一次提交究竟留下了什么。你要用 C++ 写出自己的小型版本控制系统 Gitlet。
 
 ## 需要完成哪些题
 
@@ -25,7 +27,7 @@
 | --- | --- | --- |
 | 用 Bash 筛选日志，用 Git 恢复提交、解决冲突 | [01. Bash 和 Git](docs/01-bash-and-git.md) | [Lab 0](lab0-bash-git/README.md) |
 | 实现背包、角色和竞技场 | [02. 从 C 到 C++17](docs/02-cpp-from-c-and-oop.md) | [Lab 1](lab1-cpp-oop/README.md) |
-| 保存文件版本，恢复提交，切换分支 | [03. 构建与持久化](docs/03-cmake-filesystem-persistence.md)和[04. Gitlet 设计](docs/04-gitlet-architecture.md) | [Gitlet 题面](proj-gitlet/README.md)和[设计文档](proj-gitlet/DESIGN.md) |
+| 保存文件版本，恢复提交，切换分支 | [03. 程序退出以后](docs/03-cmake-filesystem-persistence.md)和[04. Gitlet 设计](docs/04-gitlet-architecture.md) | [Gitlet 题面](proj-gitlet/README.md)和[设计文档](proj-gitlet/DESIGN.md) |
 | 上传并核对自己的实现 | [05. GitHub 交卷指南](docs/05-submit.md) | 自己的 GitHub 仓库 |
 
 第 02 讲假定你学过 C 的函数、数组、结构体和指针。如果还不确定函数通过指针修改结构体后调用者能看到什么，建议先复习这部分。读完 Gitlet 题面后，先填设计文档，再写代码。

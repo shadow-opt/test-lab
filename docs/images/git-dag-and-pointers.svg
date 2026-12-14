@@ -64,7 +64,7 @@
   <path class="arrow" d="M 175 132 L 138 132"/>
   <path class="arrow" d="M 310 132 L 273 132"/>
   <path class="arrow" d="M 485 132 L 408 132"/>
-  <path class="arrow" d="M 310 220 Q 248 220 226 162"/>
+  <path class="arrow" d="M 310 220 H 125 Q 85 220 85 162"/>
   <!-- C4 second parent points into top of C3 -->
   <path class="arrow-green" d="M 505 154 Q 475 190 408 206"/>
 
@@ -82,6 +82,6 @@
   <text class="code" x="556" y="227" text-anchor="middle">feature/shield</text>
   <path class="arrow-green" d="M 485 224 L 408 224"/>
 
-  <text class="sub" x="40" y="270">说明：箭头从新提交指向父提交；分支只是写着 40 位 Commit ID 的指针；HEAD 指向当前所在分支。</text>
+  <text class="sub" x="40" y="270">从 C4 沿任意一条父提交的箭头往回走，最后都会回到 C0。</text>
 
 </svg>

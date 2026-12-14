@@ -1,6 +1,8 @@
 # 00. 配置你的开发环境
 
-如果电脑上已经有开发环境，可以先看第 3 节核对版本，再按第 4 节试编译。已经能向自己的 GitHub 仓库推送的同学，也可以跳过第 6 节的重复配置。
+装好工具后，我们会试着编译 Lab 1，跑一遍它的测试。第一次看到 `[FAIL]` 不用担心。我们留了几个函数给你写，能看到具体是哪条测试没通过，就说明编译器和测试程序已经能用了。
+
+已经有开发环境的同学可以从第 3 节开始，核对版本后直接试编译。已经能向自己的 GitHub 仓库推送，也可以跳过第 6 节。
 
 本课程用 Bash、find、grep、sort 和以下工具。交卷还需要一个 GitHub 账号。项目不依赖第三方 C++ 库。
 
@@ -22,13 +24,13 @@ Windows 下，以下步骤把编辑和编译分开。你可以在 VS Code 里改
 MSYS2 提供 Bash 和包管理器 `pacman`。下面用它安装整套工具。
 
 1. 前往 [msys2.org](https://www.msys2.org/) 下载安装 MSYS2（安装路径建议保留默认的 `C:\msys64`）。
-2. 安装完成后，在开始菜单里会多出几个名字相近的快捷方式。本课程全程只使用 **`MSYS2 UCRT64`**（注意看名字里的 `UCRT64`，不要点成 `MSYS` 或 `MINGW64`）。
-3. 打开 `MSYS2 UCRT64`，先用它自带的包管理器 `pacman` 更新基础组件：
+2. 安装完成后，在开始菜单里会多出几个名字相近的快捷方式。编译和自测请打开 **`MSYS2 UCRT64`**。如果打开的是 `MSYS` 或 `MINGW64`，待会儿可能找不到刚装的编译器。
+3. 打开 `MSYS2 UCRT64`，先更新 MSYS2。
    ```bash
    pacman -Syu
    ```
-   如果更新核心组件后终端提示关闭窗口，按提示关掉，再从开始菜单重新打开 `MSYS2 UCRT64`，**再次运行一次 `pacman -Syu`** 把剩余基础包更新完整（若提示已全部最新则直接进入下一步）。
-4. 运行下面这一条命令，一次性安装 `git`、`g++`、`cmake`、`ninja`（底层构建工具）和 `python`：
+   如果更新中途提示关闭窗口，照做即可。重新打开 `MSYS2 UCRT64`，再运行一次 `pacman -Syu` 完成剩下的更新。
+4. 安装 Git、G++、CMake、Ninja 和 Python。Ninja 会按 CMake 生成的规则编译项目。
    ```bash
    pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-python
    ```
@@ -53,7 +55,7 @@ git config --list --show-origin
 
 ### Linux（Ubuntu / Debian）
 
-直接用系统包管理器安装即可：
+如果还缺编译器或其他工具，可以用系统的包管理器安装。
 
 ```bash
 sudo apt update
@@ -184,4 +186,4 @@ git config --local user.email "你的提交邮箱"
 
 > ⚠️ **校园网连接超时**　若 22 端口不可用，可先试 `ssh -T -p 443 git@ssh.github.com`。同样先核对主机指纹。成功后在交卷指南的 `git remote add` 命令中改用 `ssh://git@ssh.github.com:443/你的用户名/你的仓库名.git` 即可。不要覆盖已有的 `~/.ssh/config`，其中可能还有其他服务器的配置。
 
-现在可以进入 [01. Bash 命令行与 Git 版本控制](01-bash-and-git.md)。
+接下来打开 [Lab 0](../lab0-bash-git/README.md)，先生成练习目录，再读[第 01 讲](01-bash-and-git.md)。
