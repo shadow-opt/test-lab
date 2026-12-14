@@ -41,6 +41,11 @@ TEST_CASE("Inventory add, use, count, and sorted listing") {
     CHECK_EQ(inv.countOf("Sword"), 1);
     CHECK_EQ(inv.totalItems(), 6);
 
+    auto sorted = inv.listItems();
+    REQUIRE_EQ(sorted.size(), static_cast<std::size_t>(2));
+    CHECK_EQ(sorted[0].first, std::string("Apple"));
+    CHECK_EQ(sorted[1].first, std::string("Sword"));
+
     CHECK(inv.useItem("Sword"));
     CHECK(!inv.useItem("Sword"));
     CHECK_EQ(inv.countOf("Sword"), 0);

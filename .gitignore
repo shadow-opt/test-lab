@@ -22,3 +22,7 @@ __pycache__/
 .pytest_cache/
 .gitlet/
 *.tmp
+
+# Lab 0 uses a separate practice repository. Submit git_rescue.bundle instead.
+/lab0-bash-git/workspace/
+/lab0-bash-git/workspace.backup-*/

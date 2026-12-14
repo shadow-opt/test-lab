@@ -4,24 +4,14 @@
 from __future__ import annotations
 
 import argparse
-import os
 import random
-import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-
-def force_rmtree(path: Path) -> None:
-    def _on_err(func, p, _exc):
-        os.chmod(p, stat.S_IWRITE)
-        func(p)
-
-    if sys.version_info >= (3, 12):
-        shutil.rmtree(path, onexc=_on_err)
-    else:
-        shutil.rmtree(path, onerror=_on_err)
+from lab0_history import git_env
 
 
 def generate_maze(maze_dir: Path, seed: int) -> list[str]:
@@ -95,7 +85,7 @@ MARKER_READY = "lab0-workspace: ready\n"
 
 
 def run_git(repo: Path, *args: str) -> None:
-    env = os.environ.copy()
+    env = git_env()
     env.setdefault("GIT_AUTHOR_NAME", "Lab0 Bot")
     env.setdefault("GIT_AUTHOR_EMAIL", "bot@cpp-gitlet.local")
     env.setdefault("GIT_COMMITTER_NAME", "Lab0 Bot")
@@ -105,6 +95,7 @@ def run_git(repo: Path, *args: str) -> None:
             ["git", *args],
             cwd=str(repo),
             env=env,
+            timeout=15,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -130,27 +121,33 @@ def is_complete_workspace(path: Path) -> bool:
     return maze_ok and git_ok
 
 
-def is_recognized_workspace(path: Path, default_dir: Path) -> bool:
-    if (path / MARKER_FILE).is_file():
-        return True
-    if path.resolve() == default_dir.resolve():
-        return True
-    return (path / "maze").is_dir() and (path / "git_rescue" / ".git").is_dir()
+def is_link(path: Path) -> bool:
+    info = path.lstat()
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
 
 
-def is_unsafe_delete_target(path: Path) -> bool:
+def backup_workspace(path: Path) -> None:
     target = path.resolve()
-    if target == target.parent:
-        return True
-    if target == Path.home().resolve() or target == Path.cwd().resolve():
-        return True
-    lab0_dir = Path(__file__).resolve().parent.parent
-    return target == lab0_dir or target in lab0_dir.parents
+    for protected in (Path.home().resolve(), Path.cwd().resolve(), Path(__file__).resolve()):
+        if target == protected or target in protected.parents:
+            raise ValueError(f"Refusing to move protected directory: {target}")
+    marker = path / MARKER_FILE
+    if not marker.is_file() or is_link(marker) or marker.read_text(encoding="utf-8") not in (
+        MARKER_READY, MARKER_INCOMPLETE
+    ):
+        raise ValueError(f"Unrecognized workspace at {path}. Move it aside manually before retrying.")
+    backup = Path(tempfile.mkdtemp(prefix=f"{path.name}.backup-", dir=path.parent)) / path.name
+    path.rename(backup)
+    print(f"[INFO] Previous workspace preserved at {backup}")
 
 
 def generate_git_rescue(repo_dir: Path) -> None:
-    repo_dir.mkdir(parents=True, exist_ok=True)
+    repo_dir.mkdir(parents=True, exist_ok=False)
     run_git(repo_dir, "init", "-b", "main")
+    if not (repo_dir / ".git").is_dir():
+        raise RuntimeError("Git did not initialize a local exercise repository.")
     # Explicit repo-local practice config so sandbox behavior is deterministic and never edits global config.
     run_git(repo_dir, "config", "user.name", "Student")
     run_git(repo_dir, "config", "user.email", "student@cpp-gitlet.local")
@@ -202,55 +199,31 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Delete and regenerate an existing Lab 0 workspace (discards previous progress).",
+        help="Back up a marked Lab 0 workspace, then regenerate it.",
     )
     args = parser.parse_args()
 
-    if args.output_dir.exists():
-        if not args.output_dir.is_dir():
-            print(f"[ERROR] Output path exists and is not a directory: {args.output_dir}", file=sys.stderr)
-            return 1
-
-        if not args.force:
-            if is_complete_workspace(args.output_dir):
-                print(
-                    f"[INFO] Workspace already exists at {args.output_dir}. "
-                    "Use --force to reset (Warning: this deletes existing Lab 0 progress)."
-                )
-                return 0
-            print(
-                f"[ERROR] Found an incomplete or broken workspace at {args.output_dir}.",
-                file=sys.stderr,
-            )
-            print(
-                "        Check that it contains no personal files, then re-run with --force "
-                "(or remove the directory manually) to recreate it.",
-                file=sys.stderr,
-            )
-            return 1
-
-        if is_unsafe_delete_target(args.output_dir):
-            print(
-                f"[ERROR] Refusing to --force delete unsafe directory: {args.output_dir.resolve()}",
-                file=sys.stderr,
-            )
-            return 1
-        if not is_recognized_workspace(args.output_dir, default_output_dir):
-            print(
-                f"[ERROR] Refusing to --force delete unrecognized directory: {args.output_dir.resolve()}\n"
-                "        --force only overwrites a Lab 0 workspace (with .lab0_workspace or default workspace/).",
-                file=sys.stderr,
-            )
-            return 1
-
-        print(f"[WARN] Removing existing Lab 0 workspace (previous progress will be lost): {args.output_dir}")
-        force_rmtree(args.output_dir)
+    try:
+        if args.output_dir.is_symlink() or (args.output_dir.exists() and is_link(args.output_dir)):
+            raise ValueError(f"Refusing to use a linked workspace: {args.output_dir}")
+        if args.output_dir.exists():
+            if not args.output_dir.is_dir():
+                raise ValueError(f"Not a directory: {args.output_dir}")
+            if not args.force:
+                if is_complete_workspace(args.output_dir):
+                    print(f"[INFO] Workspace already exists at {args.output_dir}. Use --force to back up and reset.")
+                    return 0
+                raise ValueError(f"Existing directory at {args.output_dir}. Check its contents before resetting.")
+            backup_workspace(args.output_dir)
+    except (OSError, ValueError) as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 1
 
     maze_dir = args.output_dir / "maze"
     git_dir = args.output_dir / "git_rescue"
 
     try:
-        args.output_dir.mkdir(parents=True, exist_ok=True)
+        args.output_dir.mkdir(parents=True, exist_ok=False)
         (args.output_dir / MARKER_FILE).write_text(MARKER_INCOMPLETE, encoding="utf-8", newline="\n")
         generate_maze(maze_dir, args.seed)
         generate_git_rescue(git_dir)

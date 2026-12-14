@@ -105,32 +105,32 @@ python3 scripts/run_tests.py --lab gitlet --stage 0
 
 ### 终端交互与手工排查示例
 
-在课程仓库外部的临时目录中按 `init -> add -> commit -> log -> status` 走一遍完整流程，能最快发现格式或持久化问题（在 Windows `MSYS2 UCRT64` 中，`/tmp/gitlet_demo` 位于 `<MSYS2安装目录>\tmp\gitlet_demo`，构建出的 `gitlet.exe` 在 MSYS2 Bash 里写成 `gitlet` 或 `gitlet.exe` 均可运行；请不要在 `test-lab` 源码目录内直接执行 `gitlet init`）：
+在仓库根目录整段执行。每次运行都会新建一个空目录。括号内的命令出错即停，执行结束后仍在原来的课程根目录。
+
+> 🛑 **只用可丢弃的文件测试。** `rm`、`checkout`、`reset` 和 `merge` 可能删除或覆盖工作区文件。不要在源码目录、个人文档目录或其他项目中执行 `gitlet init`。想检查磁盘文件时，用输出的临时目录路径打开 `.gitlet/`，按照 `DESIGN.md` 核对内容。
 
 ```bash
-cmake --build build --target gitlet
-GITLET_BIN="$(pwd)/build/proj-gitlet/gitlet"   # $(pwd) 会展开为当前目录的绝对路径
-
-rm -rf /tmp/gitlet_demo && mkdir -p /tmp/gitlet_demo && cd /tmp/gitlet_demo
-"$GITLET_BIN" init
-printf "This is a wug.\n" > wug.txt
-"$GITLET_BIN" add wug.txt
-"$GITLET_BIN" commit "added wug"
-"$GITLET_BIN" log
-"$GITLET_BIN" status
+(
+  set -e
+  cmake -S . -B build/gitlet -DCOURSE_LAB=gitlet
+  cmake --build build/gitlet --target gitlet
+  GITLET_BIN="$PWD/build/gitlet/proj-gitlet/gitlet"
+  demo=$(mktemp -d)
+  cd "$demo"
+  pwd
+  "$GITLET_BIN" init
+  printf "This is a wug.\n" > wug.txt
+  "$GITLET_BIN" add wug.txt
+  "$GITLET_BIN" commit "added wug"
+  "$GITLET_BIN" log
+  "$GITLET_BIN" status
+  ls -la .gitlet
+)
 ```
 
-如果测试失败，可以直接检查 `.gitlet/` 下的实际文件内容（以下路径为示意，实际文件名以你在 `DESIGN.md` 中设计的磁盘布局为准）来核对每一步写入是否符合预期：
+在课程根目录进行阶段自测。
 
 ```bash
-ls -la .gitlet
-cat .gitlet/HEAD
-cat .gitlet/refs/heads/master
-```
-
-阶段自测（先切回 `test-lab` 仓库根目录再运行）：
-```bash
-cd -   # 切回上一个所在目录（或手动 cd /path/to/test-lab）
 python3 scripts/run_tests.py --lab gitlet --stage 1
 ```
 

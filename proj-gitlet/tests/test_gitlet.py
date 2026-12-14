@@ -75,7 +75,11 @@ def test_stage0_commit_roundtrip(binary: Path) -> list[str]:
         if not (cwd / ".gitlet").is_dir():
             return [".gitlet directory was not created by init"]
 
+        if not any(p.is_file() and p.stat().st_size for p in (cwd / ".gitlet").rglob("*")):
+            errs.append("init must persist repository data before log runs")
         log_out = run_ok(binary, cwd, "log")
+        if run_ok(binary, cwd, "log") != log_out:
+            errs.append("repeated log calls on the same initial commit gave different output")
         ids = extract_commit_ids(log_out)
         if len(ids) != 1:
             errs.append(f"expected exactly 1 valid 40-hex commit id in log, got:\n{log_out}")
@@ -164,7 +168,14 @@ def test_stage2_checkout_branch_reset(binary: Path) -> list[str]:
             errs.append("checkout master should remove b.txt which is not tracked on master")
 
         (cwd / "b.txt").write_text("untracked\n", encoding="utf-8", newline="\n")
+        (cwd / "a.txt").write_text("my staged edit\n", encoding="utf-8", newline="\n")
+        run_ok(binary, cwd, "add", "a.txt")
+        before = run_ok(binary, cwd, "status")
         run_fail(binary, cwd, "checkout", "dev")
+        if (cwd / "a.txt").read_text(encoding="utf-8") != "my staged edit\n":
+            errs.append("aborted checkout changed the tracked file a.txt")
+        if run_ok(binary, cwd, "status") != before:
+            errs.append("aborted checkout changed branches or the staging area")
         if (cwd / "b.txt").read_text(encoding="utf-8") != "untracked\n":
             errs.append("aborted checkout overwrote untracked b.txt")
         if parse_status(run_ok(binary, cwd, "status")).get("Branches") != ["dev", "*master"]:

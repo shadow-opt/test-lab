@@ -13,6 +13,7 @@ from pathlib import Path
 LAB0_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(LAB0_DIR / "starter"))
 import setup_lab0  # noqa: E402
+from lab0_history import git_env, rescue_repo  # noqa: E402
 
 
 CMD_TIMEOUT_SEC = 15
@@ -36,6 +37,7 @@ def run_cmd(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProc
     return subprocess.run(
         cmd,
         cwd=str(cwd) if cwd else None,
+        env=git_env(),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -62,7 +64,7 @@ def test_part_a_collect_script() -> list[str]:
         out_file = tmp_path / "out.txt"
 
         try:
-            res = run_cmd([bash, str(script), str(maze), str(out_file)])
+            res = run_cmd([bash, str(script), str(maze), str(out_file)], cwd=tmp_path)
         except subprocess.TimeoutExpired:
             return [f"collect.sh timed out after {CMD_TIMEOUT_SEC}s"]
         if res.returncode != 0:
@@ -93,11 +95,12 @@ def test_part_a_collect_script() -> list[str]:
 
 
 def test_part_b_git_rescue() -> list[str]:
-    errors = []
-    repo = LAB0_DIR / "workspace" / "git_rescue"
-    if not (repo / ".git").is_dir():
-        return ["workspace/git_rescue not found (did you run python3 starter/setup_lab0.py?)"]
+    with rescue_repo(LAB0_DIR) as repo:
+        return check_rescue(repo)
 
+
+def check_rescue(repo: Path) -> list[str]:
+    errors = []
     # Check current branch is main
     br_res = run_cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo)
     if br_res.returncode != 0:

@@ -40,7 +40,7 @@ student:~$ echo My\ Logs
 My Logs
 ```
 
-Shell 怎么知道 `date` 和 `echo` 这两个程序藏在硬盘的哪个目录里？它查的是环境变量 `$PATH`。`$PATH` 里存着一串用冒号分隔的目录，每次你输入一个命令名，Shell 就按顺序去这些目录里找同名的可执行文件。你可以用 `which` 看看它到底找到了哪一个：
+Bash 会优先使用 `echo` 这样的内建命令。可以用 `type echo` 查看实际调用的命令。对于 `date` 这样的外部程序，Shell 通常要查环境变量 `$PATH`。`$PATH` 里存着一串用冒号分隔的目录，每次你输入一个命令名，Shell 就按顺序去这些目录里找同名的可执行文件。用 `which` 可以查看路径中的外部程序。
 
 ```console
 student:~$ echo $PATH
@@ -95,23 +95,31 @@ drwxr-xr-x 2 student student 4096 Nov 30 09:10 project
 - `< 文件`：把文件内容接到编号 `0` 的标准输入，让原本从键盘读数据的程序改成从该文件读取。
 - `2> 文件`：把编号 `2` 的标准错误单独写入文件（前面的 `2` 就是 `stderr` 的编号）。
 
-实际跑几条命令就能看清它们的区别：
+> ⚠️ **重定向会覆盖同名文件。** 请新建一个空练习目录。下面这行会启动一个临时 Bash，创建或切换目录失败时不会进入练习终端。看见新提示符后再继续。练习结束时输入 `exit` 返回原终端。
+
+```bash
+demo=$(mktemp -d) && (cd "$demo" && pwd && bash --noprofile --norc)
+```
+
+下面用 `student:demo$` 表示练习目录中的提示符。
 
 ```console
-student:~$ echo hello > hello.txt
-student:~$ echo world >> hello.txt
-student:~$ cat hello.txt
+student:demo$ echo hello > hello.txt
+student:demo$ echo world >> hello.txt
+student:demo$ cat hello.txt
 hello
 world
-student:~$ cat < hello.txt
+student:demo$ cat < hello.txt
 hello
 world
-student:~$ ls no_such_file 2> err.txt
-student:~$ cat err.txt
+student:demo$ ls no_such_file 2> err.txt
+student:demo$ cat err.txt
 ls: cannot access 'no_such_file': No such file or directory
 ```
 
-解释一下上面倒数第四行的 `cat < hello.txt`：`cat` 如果不给文件名参数，就会从标准输入读取内容再原样打印出来，`< hello.txt` 把 `hello.txt` 接到了 `cat` 的标准输入上。而最后两行演示了 `2>`：错误信息没有打印在屏幕上，而是被存进了 `err.txt`。如果根本不想保留报错信息，可以把它重定向到系统自带的黑洞设备 `/dev/null`：`cmd 2>/dev/null`（写入 `/dev/null` 的一切内容都会被静默丢弃）。
+运行 `exit` 退出刚才的临时 Bash，回到原终端。
+
+再看上面的 `cat < hello.txt`：`cat` 如果不给文件名参数，就会从标准输入读取内容再原样打印出来，`< hello.txt` 把 `hello.txt` 接到了 `cat` 的标准输入上。而最后两行演示了 `2>`：错误信息没有打印在屏幕上，而是被存进了 `err.txt`。如果根本不想保留报错信息，可以把它重定向到系统自带的黑洞设备 `/dev/null`：`cmd 2>/dev/null`（写入 `/dev/null` 的一切内容都会被静默丢弃）。
 
 真正让命令行组合能力大幅提升的是管道符 `|`。它把前一个程序的 `stdout` 直接接成后一个程序的 `stdin`。重定向和管道都是由 Shell 完成的，单个程序并不知道自己连在键盘、屏幕还是管道上，只管从输入流读、往输出流写。例如先列出根目录详情，再只取最后两行：
 
@@ -178,7 +186,7 @@ SECRET_TOKEN:phoenix-42
 3. 位置参数。脚本里 `$0` 是脚本名，`$1`、`$2` 分别是传入的第一、第二个参数，`$#` 是参数个数。
 4. 退出码（Exit Status）。每个命令结束时都会返回一个整数给 Shell，放在特殊变量 `$?` 里：`0` 表示成功，非 `0` 表示失败或未匹配（比如 `grep` 一行都没找到时会返回 `1`）。在条件判断里可以直接写 `[ "$#" -ne 2 ]`（`-ne` 是 not equal，不等于）检查参数个数，再通过 `exit 1` 让脚本带着错误码提前退出。
 
-把前面的命令装进脚本，一个简洁清晰的 `collect.sh` 骨架只需要十几行：
+先写一个检查输入参数的脚本。保留下面的检查，把最后一行占位代码替换成自己的处理逻辑。
 
 ```bash
 #!/usr/bin/env bash
@@ -196,15 +204,13 @@ if [ ! -d "$TARGET_DIR" ]; then
     exit 1
 fi
 
-find "$TARGET_DIR" -type f -name "*.log" -exec grep -h "SECRET_TOKEN:" {} + \
-    | sort -u > "$OUTPUT_FILE"
+# TODO: 从目标目录读取日志，将结果写入指定文件
+exit 1
 ```
 
-解释一下里面的几处细节：第一行 `#!/usr/bin/env bash` 叫 Shebang，告诉操作系统用 `PATH` 里找到的 `bash` 来运行这份文件；`>&2` 把错误提示送到编号 2 的标准错误流 `stderr`；先用 `[ ! -d "$TARGET_DIR" ]` 检查目标目录是否存在，能避免拼错目录名时把已有输出文件误清空却还返回 `0`；最后两行之间用反斜杠 `\` 把一条长管道折成两行方便阅读。
+第一行 `#!/usr/bin/env bash` 叫 Shebang，指定脚本使用的解释器。`>&2` 将提示送到标准错误。先检查输入目录，可以避免仅仅因为路径写错就把已有输出清空。
 
-另外，脚本里不要顺手在 `find` 后面加 `2>/dev/null`，这样遇到目录权限或文件读取故障时，错误信息会正常留在终端里方便排查。如果目录里一个 `.log` 都没有、或者里面压根没出现 `SECRET_TOKEN:`，`grep` 不会输出任何行，后面的 `sort -u > "$OUTPUT_FILE"` 会自然生成一个空输出文件并以退出码 `0` 正常结束。
-
-写好脚本后，用 `chmod +x collect.sh` 给它加上可执行权限，就可以直接运行 `./collect.sh workspace/maze tokens.txt` 了。
+想一想，脚本要怎样把上面示例里的固定目录换成第一个参数？第二个参数带空格时应怎样写？没有匹配时 `grep` 的退出码是什么？回到 [Lab 0](../lab0-bash-git/README.md) 的 Part A，用空目录和带空格的路径各试一次。
 
 ---
 
@@ -297,7 +303,7 @@ references = map<string, string>   // 例如 "main" -> "4515d17a..."
 2. **仓库级配置（`--local`，默认）**：保存在当前仓库的 `.git/config` 中，只影响这一个仓库，优先级高于全局配置（会覆盖全局身份在该仓库中的继承）。
 3. **全局配置（`--global`）**：保存在当前终端的 `$HOME/.gitconfig` 中，对该终端下所有未单独配置身份的仓库生效。Windows 上如果你同时装有 Git for Windows 和 MSYS2，两者的 `$HOME` 默认不同，全局配置彼此独立。
 
-下面演练中我们会先在临时 `demo` 仓库里用**仓库级配置**写入练习身份（不会改动你的全局配置）；如果你希望以后在本终端新建的仓库默认使用自己的名字和邮箱，再自行运行 `git config --global user.name "Your Name"` 和 `git config --global user.email "you@example.com"` 即可。随时可以用 `git config --list --show-origin` 查看当前生效的配置来自哪份文件。
+> 📌 **提交身份的影响范围**　下面只给临时仓库设置练习身份。不要把练习用的名字和邮箱设成 `--global`，那会改变其他仓库的默认署名。外层课程仓库的设置见[环境配置](00-setup.md)。
 
 > 提示：稍后做 Lab 0 时，初始化脚本也会仅为 `workspace/git_rescue` 这一个练习仓库设置仓库级匿名身份 `Student <student@cpp-gitlet.local>`，既不改动你的全局配置，也能避免在练习仓库里遗漏配置或泄露个人信息。
 
@@ -305,12 +311,15 @@ references = map<string, string>   // 例如 "main" -> "4515d17a..."
 
 下面是一组**可直接照着完整敲一遍**的连续终端操作，用来把上面的数据模型和日常命令一一对上号（示例输出里的提交哈希仅作示意，你本机生成的哈希会有所不同；中文系统下 Git 可能输出中文提示，含义完全相同）。
 
-先在一个临时目录初始化仓库、设置本仓库练习身份并做第一次提交（示例中的 `/tmp/git_demo` 位于课程仓库外部，避免仓库嵌套；Windows 的 `MSYS2 UCRT64` 里 `/tmp/git_demo` 实际保存在 `<MSYS2安装目录>\tmp\git_demo`，如果想直接在资源管理器或 VS Code 里打开，也可以改成自己方便找到的外部目录，例如 `/d/courses/git_demo`）：
+先从当前终端新建临时仓库。请在同一个终端中完成这段演练。`mktemp -d` 每次都生成新的空目录，`&&` 表示前一步成功才执行下一步。先单独执行第一段，确认输出的路径是新建的目录，任何一步失败都请停止。
+
+```bash
+git_demo=$(mktemp -d) && cd "$git_demo" && git init -b main && pwd
+```
+
+确认后再设置练习身份并完成第一次提交。
 
 ```console
-$ rm -rf /tmp/git_demo && mkdir -p /tmp/git_demo && cd /tmp/git_demo
-$ git init -b main
-Initialized empty Git repository in /tmp/git_demo/.git/
 $ git config user.name "Practice Student"
 $ git config user.email "student@example.local"
 $ echo "hello, git" > hello.txt
@@ -344,7 +353,7 @@ $ git log --oneline --graph --all
 
 #### 分支、合并与冲突解决
 
-接着在同一个 `/tmp/git_demo` 仓库里用 `printf`（支持 `\n` 一次写入多行）准备一份 `config.txt`，再创建一个新分支 `feature/shield` 并切换过去：
+接着在刚创建的 `"$git_demo"` 仓库里用 `printf`（支持 `\n` 一次写入多行）准备一份 `config.txt`，再创建一个新分支 `feature/shield` 并切换过去：
 
 ```console
 $ printf "APP=gitlet-lab\nMODE=dev\n" > config.txt
@@ -399,12 +408,14 @@ SHIELD=enabled
 
 #### 误用 `git reset --hard` 与用 `git reflog` 救回提交
 
+> 🛑 **硬重置可能丢失未提交的修改。** 只在刚创建的练习仓库中运行下面的演示。先运行 `pwd`、`echo "$git_demo"` 和 `git status`，确认两个目录一致且工作区干净。如果换过终端或不确定位置，跳过操作，直接阅读示例。reflog 只能帮助找回曾经提交过的内容。
+
 继续在同一个仓库里体验一次“误删提交再救回”（也可以只阅读理解，稍后在 Lab 0 中实战）：先在 `main` 上提交一个包含 `treasure.txt` 的提交，再故意敲一次 `git reset --hard HEAD~1`。这里 `HEAD~1` 表示当前提交的父提交（往前退 1 步，`HEAD~2` 则是退 2 步），`--hard` 表示硬重置——连带把暂存区和工作区文件也强制覆写回父提交的状态。此时 `git log` 里看不到刚才的提交了，`treasure.txt` 也不见了：
 
 ```console
 $ echo "TREASURE_KEY=DEMO" > treasure.txt
 $ git add treasure.txt && git commit -m "Add secret treasure"
-$ git reset --hard HEAD~1
+$ [ -n "$git_demo" ] && [ "$PWD" = "$git_demo" ] && [ -d .git ] && git reset --hard HEAD~1
 HEAD is now at 7a1c2d0 Merge branch 'feature/shield'
 $ ls
 config.txt  hello.txt
@@ -432,4 +443,4 @@ $ git reflog
 
 理解了底层那张图和指针之后，遇到任何 Git 状况，先停两秒问自己一句：“我现在想把哪几个指针挪到哪、或者新建一个什么样的 Commit？”答案往往立刻就清晰了。
 
-现在可以打开 [lab0-bash-git/README.md](../lab0-bash-git/README.md) 动手完成 Lab 0。
+请先切回自己的 `test-lab` 课程根目录，再打开 [lab0-bash-git/README.md](../lab0-bash-git/README.md) 动手完成 Lab 0。

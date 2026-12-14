@@ -7,6 +7,7 @@ import argparse
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,13 +33,13 @@ def run_step(cmd: list[str], *, cwd: Path | None = None, timeout: int = TEST_TIM
     return True
 
 
-def find_executable(target_name: str, subdirs: list[str]) -> Path | None:
+def find_executable(build_dir: Path, target_name: str, subdirs: list[str]) -> Path | None:
     exe_names = [f"{target_name}.exe", target_name] if os.name == "nt" else [target_name]
     search_dirs = []
     for sub in subdirs:
-        base = BUILD_DIR / sub
+        base = build_dir / sub
         search_dirs.extend([base, base / "Debug", base / "Release"])
-    search_dirs.extend([BUILD_DIR, BUILD_DIR / "Debug", BUILD_DIR / "Release"])
+    search_dirs.extend([build_dir, build_dir / "Debug", build_dir / "Release"])
 
     for directory in search_dirs:
         for exe in exe_names:
@@ -48,20 +49,16 @@ def find_executable(target_name: str, subdirs: list[str]) -> Path | None:
     return None
 
 
-def configure_and_build(targets: list[str] | None = None) -> bool:
-    print("==> Configuring CMake project...")
-    if not run_step(["cmake", "-S", str(ROOT), "-B", str(BUILD_DIR)], cwd=ROOT, timeout=BUILD_TIMEOUT_SEC):
+def configure_and_build(lab: str, target: str) -> bool:
+    build_dir = BUILD_DIR / lab
+    print(f"==> Configuring {lab}...")
+    config = ["cmake", "-S", str(ROOT), "-B", str(build_dir), f"-DCOURSE_LAB={lab}"]
+    if not run_step(config, cwd=ROOT, timeout=BUILD_TIMEOUT_SEC):
         print("[ERROR] CMake configure failed.")
         return False
-
-    cmd = ["cmake", "--build", str(BUILD_DIR)]
-    if targets:
-        cmd.extend(["--target", *targets])
-    print(f"==> Building targets: {' '.join(targets) if targets else 'all'}...")
-    if not run_step(cmd, cwd=ROOT, timeout=BUILD_TIMEOUT_SEC):
-        print("[ERROR] CMake build failed.")
-        return False
-    return True
+    print(f"==> Building {target}...")
+    cmd = ["cmake", "--build", str(build_dir), "--target", target]
+    return run_step(cmd, cwd=ROOT, timeout=BUILD_TIMEOUT_SEC)
 
 
 def run_lab0() -> bool:
@@ -73,19 +70,20 @@ def run_lab0() -> bool:
 
 
 def run_lab1() -> bool:
-    if not configure_and_build(["lab1_public_tests"]):
+    if not configure_and_build("lab1", "lab1_public_tests"):
         return False
-    exe = find_executable("lab1_public_tests", ["lab1-cpp-oop"])
+    exe = find_executable(BUILD_DIR / "lab1", "lab1_public_tests", ["lab1-cpp-oop"])
     if not exe:
         print("[ERROR] Could not locate lab1_public_tests binary.")
         return False
-    return run_step([str(exe)], timeout=30)
+    with tempfile.TemporaryDirectory() as tmp:
+        return run_step([str(exe)], cwd=Path(tmp), timeout=30)
 
 
 def run_gitlet(stage: str) -> list[tuple[str, str, bool]]:
-    if not configure_and_build(["gitlet"]):
+    if not configure_and_build("gitlet", "gitlet"):
         return [("Project: C++ Gitlet (Build)", "FAIL", True)]
-    exe = find_executable("gitlet", ["proj-gitlet"])
+    exe = find_executable(BUILD_DIR / "gitlet", "gitlet", ["proj-gitlet"])
     if not exe:
         print("[ERROR] Could not locate gitlet binary.")
         return [("Project: C++ Gitlet (Build)", "FAIL", True)]

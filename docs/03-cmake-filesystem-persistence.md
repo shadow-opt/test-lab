@@ -167,6 +167,8 @@ struct Note {
 };
 ```
 
+**先预测，再验证。** 如果 `title` 是 `"day 1"`，`body` 是 `"a=b\nnext line"`，上面示例中的 `Note::deserialize(n.serialize())` 能原样得到两个字段吗？逐行看一下 `next line` 在哪里消失了。试着为正文记录长度，或者把它作为最后一个字段整体读回，再把这条经验用到 Gitlet 的提交信息里。
+
 ### SHA-1 内容指纹
 
 `utils::sha1(data)` 会为任意长度的数据生成一个固定的 40 位小写十六进制指纹：
@@ -184,13 +186,21 @@ utils::sha1("hellp") -> "d4baaad7a68a379b1e133e0fea0603051b0124ca"
 
 > 提示：本节的排查步骤供你在下一讲动手实现 Gitlet 后遇到测试失败或崩溃时回头查阅。当前骨架代码中的 `Repository.cpp` 仍为 `TODO` 占位，暂时无需运行这里的调试命令。
 
-当黑盒测试失败时，最快的定位方式是在课程仓库外部建一个空目录（例如 `/tmp/try_gitlet`，在 Windows `MSYS2 UCRT64` 中对应 `<MSYS2安装目录>\tmp\try_gitlet`；不要建在 `test-lab` 仓库里面，以免把临时 `.gitlet/` 混进源码目录），手工敲一遍对应命令，然后把隐藏的 `.gitlet/` 翻出来检查：
+> ⚠️ **请只在新建的空目录里调试。** Gitlet 会在当前目录中写入、覆盖或删除文件。以下命令在课程根目录整段运行，打印的目录可用于后续排查。括号内命令出错即停止，退出后回到原目录。
 
-```console
-$ rm -rf /tmp/try_gitlet && mkdir -p /tmp/try_gitlet && cd /tmp/try_gitlet
-$ /path/to/test-lab/build/proj-gitlet/gitlet init
-$ ls -la .gitlet
-$ cat .gitlet/HEAD
+```bash
+(
+  set -e
+  cmake -S . -B build/gitlet -DCOURSE_LAB=gitlet
+  cmake --build build/gitlet --target gitlet
+  bin="$PWD/build/gitlet/proj-gitlet/gitlet"
+  demo=$(mktemp -d)
+  cd "$demo"
+  pwd
+  "$bin" init
+  ls -la .gitlet
+  cat .gitlet/HEAD
+)
 ```
 
 说明：Windows 下编译产物实际叫 `gitlet.exe`，在 `MSYS2 UCRT64` 里写成 `.../gitlet` 或 `.../gitlet.exe` 均可运行。亲眼核对落盘后的纯文本内容，往往十几秒就能定位出是路径写错了、字段漏写了还是状态没有保存。
@@ -198,11 +208,10 @@ $ cat .gitlet/HEAD
 如果程序直接闪退报 `Segmentation fault`（段错误，多半是访问了空指针或越界内存），光靠打印日志很难定位具体死在哪一行。这时可以先**切回 `test-lab` 仓库根目录**，以带调试信息的 Debug 模式重新编译（确保装有 `gdb`：Linux 可 `sudo apt install gdb`，Windows `MSYS2 UCRT64` 可 `pacman -S --needed mingw-w64-ucrt-x86_64-gdb`），再切到测试目录用 GDB 抓崩溃调用栈：
 
 ```console
-$ cd /path/to/test-lab
-$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-$ cmake --build build --target gitlet
-$ cd /tmp/try_gitlet
-$ gdb /path/to/test-lab/build/proj-gitlet/gitlet        # Windows 下建议写成 gitlet.exe
+$ cmake -S . -B build/gitlet -DCOURSE_LAB=gitlet -DCMAKE_BUILD_TYPE=Debug
+$ cmake --build build/gitlet --target gitlet
+$ bin="$PWD/build/gitlet/proj-gitlet/gitlet"   # Windows 下可写为 gitlet.exe
+$ (cd "替换为上面打印的临时目录" && gdb "$bin")
 (gdb) run log
 Program received signal SIGSEGV, Segmentation fault.
 ...

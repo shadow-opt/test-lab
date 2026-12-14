@@ -20,7 +20,7 @@ python3 starter/setup_lab0.py
 
 说明：初始化脚本仅为 `workspace/git_rescue` 这个练习仓库写入了仓库级（`--local`）匿名提交身份（`Student <student@cpp-gitlet.local>`），不会修改你的全局 Git 配置，但会覆盖全局身份在该仓库中的继承；如需核对生效配置，可在仓库内运行 `git config --list --show-origin`。
 
-如果操作失误需要重置环境，可运行 `python3 starter/setup_lab0.py --force` 重新生成。**注意：`--force` 会删除整个 `workspace/` 目录并清空你在 `workspace/git_rescue` 中已做的全部进度**。
+> ⚠️ **重置会换掉当前练习目录。** 普通重跑会保留进度。确实要重做时，先退出练习仓库，回到 `lab0-bash-git/` 运行 `python3 starter/setup_lab0.py --force`。脚本只会重建带有效实验标记的工作区，旧目录会完整保存在输出所示的 `workspace.backup-…/workspace/` 中。遇到未识别的同名目录时先核对内容，手动改名保留。重做后应重新生成 `tokens.txt` 并导出历史。
 
 ---
 
@@ -41,7 +41,7 @@ SECRET_TOKEN:phoenix-42
 2. 递归查找 `$1` 下所有以 `.log` 结尾的普通文件，筛选其中包含 `SECRET_TOKEN:` 的行（不要附加文件名前缀）。
 3. 将筛出的整行去重并按字典序排序（`sort -u`）后写入 `$2`。
 4. 当 `$1` 中没有任何 `.log` 文件，或 `.log` 文件中没有任何匹配 `SECRET_TOKEN:` 的行时，也必须正常创建空输出文件 `$2` 并以退出码 `0` 结束（按 [01. Bash 命令行与 Git 版本控制](../docs/01-bash-and-git.md) 中的 `find ... | sort -u > "$2"` 管道写法即可天然满足；注意若脚本开启了 `set -o pipefail`，无匹配时 `grep` 返回 `1` 会导致管道报错退出，需要显式处理如 `|| true`）。
-5. 赋予可执行权限，并对默认迷宫运行一次以生成 `lab0-bash-git/tokens.txt`：
+5. 输出重定向会清空同名文件，请先确认 `tokens.txt` 没有需要保留的内容。赋予可执行权限，并对默认迷宫运行一次以生成 `lab0-bash-git/tokens.txt`：
    ```bash
    chmod +x collect.sh
    ./collect.sh workspace/maze tokens.txt
@@ -106,12 +106,21 @@ git reflog
 
 ## 4. 本地自测
 
-回到仓库根目录运行：
+从 `workspace/git_rescue` 执行 `cd ../../..` 回到外层课程根目录。用 `pwd` 确认位置后运行
 
 ```bash
 python3 scripts/run_tests.py --lab lab0
 ```
 
-提交提示：由于 `workspace/git_rescue/` 是一个嵌套的独立 Git 仓库，直接在外层 `test-lab` 执行 `git add / git push` 不会把它的内部提交历史一起推送到远端；如需向助教提交 Lab 0 成果，请按课程提交方式打包整个 `test-lab`（或 `lab0-bash-git/`）目录，保留 `workspace/git_rescue/.git`。
+## 5. 把练习历史交到 GitHub
+
+> 📌 **只推送外层代码会漏交 Part B。** 在外层根目录执行下列命令，导出练习仓库的 `main` 和 `feature/shield` 分支。再次导出会更新已有的同名 bundle，导出前请先检查练习仓库中没有个人文件。
+
+```bash
+python3 lab0-bash-git/starter/lab0_history.py &&
+git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt lab0-bash-git/git_rescue.bundle
+```
+
+按[GitHub 交卷指南](../docs/05-submit.md)提交并推送，使用新克隆验证结果。若只完成一部分，指南也给出了分开提交的方法。不要直接提交 `workspace/`。
 
 全部通过后，可以继续阅读 [02. 从 C 到现代 C++17 与轻量面向对象](../docs/02-cpp-from-c-and-oop.md)。

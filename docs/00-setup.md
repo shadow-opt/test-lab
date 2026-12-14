@@ -1,6 +1,6 @@
 # 00. 配置你的开发环境
 
-在动手做 Lab 0 之前，我们需要先把电脑上的基础工具配好。这套实验不依赖任何外部 C++ 第三方库（不需要装 Boost、OpenSSL 之类的大包），只需要四样东西：
+在动手做 Lab 0 之前，我们需要先把电脑上的基础工具配好。这套实验不依赖任何外部 C++ 第三方库（不需要装 Boost、OpenSSL 之类的大包），请准备下列四项工具，以及 Bash、find、grep 和 sort。上传成果还需要一个 GitHub 账号。
 
 - 一个支持 C++17 的编译器（GCC 9+ 或 Clang 10+）
 - CMake 3.16 或更高版本
@@ -52,7 +52,7 @@ Windows 上为了尽量减少下载体积，同时避免装好几个软件还要
 **如果你的电脑以前已经装过 Git for Windows：**
 - 两套工具默认互相独立，**可以安全共存**，安装 MSYS2 的 `git` 不会修改 Windows 全局 `PATH`，也不会覆盖原有 Git for Windows 配置；不要手动拼接两套工具的内部 `PATH`。
 - 默认配置目录不同：Git for Windows 的全局配置在 `C:\Users\<用户名>\.gitconfig` 并自带 Windows 凭据管理器（GCM）；而 MSYS2 默认把 `$HOME` 放在 `C:\msys64\home\<用户名>`，因此在 MSYS2 里首次做 Git 提交前看不到原有 `.gitconfig`、SSH 密钥和凭据管理器。
-- 本课程实验全部在本地仓库完成，按讲义在 `MSYS2 UCRT64` 内操作即可；如果你以后要 `git push` 到 GitHub 等远程仓库，继续使用原有的 Git for Windows 或 VS Code 面板完全没问题。
+- 编译和自测在本地完成。**交卷需要把实现上传到 GitHub**。已经在 Git Bash 或 VS Code 中配置好推送的同学可继续使用原环境，编译与运行测试仍在 MSYS2 UCRT64 中进行。
 - 随时可以在 `MSYS2 UCRT64` 里用 `which git`、`which python3` 和 `git config --list --show-origin` 查看当前实际调用的是哪一套工具、读取了哪份配置文件（在 PowerShell 里则用 `where.exe git`）。
 
 ### Linux（Ubuntu / Debian）
@@ -88,9 +88,17 @@ Python 3.12.8
 
 ---
 
-## 4. 试运行一次编译与自测
+## 4. 取得课程代码并试运行
 
-确认工具版本都没问题后，我们用本课程仓库实际跑一遍编译，确保整套流程已经通畅。用 `cd` 进入仓库根目录 `test-lab`（建议把仓库放在不含中文的路径下，减少旧工具链的编码麻烦），然后依次执行两条命令：
+已经有课程仓库的同学，直接进入原有的 `test-lab`，不要覆盖已有作业。第一次做实验时，先进入一个放课程项目的目录，再克隆公开仓库。此处用 HTTPS 下载，交卷时会另设自己的 GitHub 远端。
+
+```bash
+git clone https://github.com/shadow-opt/test-lab.git test-lab && cd test-lab && git status
+```
+
+> **注意**　如果克隆或切换目录失败，请先停下。确认 `pwd` 显示课程目录，并且能看到 `CMakeLists.txt`、`scripts/` 和三个实验目录，再继续。后面以 `$` 开头的示例中，`$` 是终端提示符，无需输入。
+
+确认工具版本都没问题后，我们用本课程仓库实际跑一遍编译，确保整套流程已经通畅。在刚进入的 `test-lab` 根目录依次执行两条命令。
 
 ```console
 $ cmake -S . -B build
@@ -128,76 +136,56 @@ $ python3 scripts/run_tests.py --lab lab1
 
 - 提示 `command not found`：Windows 用户请确认打开的是开始菜单里的 `MSYS2 UCRT64`（如果误开了 `MSYS`，里面找不到刚才安装的 `ucrt64` 工具）；Linux 用户请确认依赖安装成功并重新打开终端。
 - Windows 下编写 Bash 脚本报 `$'\r': command not found`：Windows 编辑器新建文件默认可能使用 `CRLF`（`\r\n`）保存，Bash 会把行尾多余的 `\r` 当成命令字符。在 VS Code 窗口右下角把换行符从 `CRLF` 切换成 `LF` 后重新保存即可。
-- `cmake -S . -B build` 在 Windows 上误选了 Visual Studio 或报找不到 `nmake` / `make`：先运行 `which cmake` 确认调用的是 `/ucrt64/bin/cmake`（而不是系统里另装的 Windows 版 CMake），再删掉旧构建目录并显式指定 Ninja 生成器：`rm -rf build && cmake -S . -B build -G Ninja && cmake --build build`。
-- `cmake --build build` 出现目录或缓存错乱：直接删除 `build/` 目录（`rm -rf build`），重新运行 `cmake -S . -B build && cmake --build build`。
+- Windows 误选 Visual Studio、找不到构建工具或缓存目录不符时，用 `which cmake` 检查是否为 `/ucrt64/bin/cmake`。先确认在课程根目录，再选择一个**尚不存在**的目录试编译，例如 `cmake -S . -B build/check -G Ninja && cmake --build build/check`。脚本自测使用 `build/lab1/` 和 `build/gitlet/` 独立缓存，单独测试不要求另一个项目也能配置成功。
+
+> ⚠️ **清理构建目录前先核对路径。** 如果旧缓存仍有问题，关闭正在运行的程序，用文件管理器把对应的旧构建目录改名保留，再重新配置。直接递归删除会连同误放的源码一起删除。
 
 ---
 
-## 6. 选配：安装 Git for Windows、对齐双端 Git 身份与配置 GitHub SSH
+## 6. 准备 GitHub 交卷与 SSH
 
-> 本节面向准备使用 GitHub、或希望在 Windows（VS Code / PowerShell / Git Bash）与 `MSYS2 UCRT64` 两边都顺手使用 Git 的同学。本课程实验本身均为本地仓库操作，如果你暂时还没有 GitHub 账号，可以直接跳过本节，先进入第 01 讲。
+> 💡 **已经能向自己的 GitHub 仓库推送？** 沿用原来的终端、账号和认证方式，直接看[交卷指南](05-submit.md)。可以跳过重复配置，仍须上传实现。第一次使用 GitHub 的同学可以先在本地开始实验，在首次推送前完成下面的准备。
 
-在 Windows 上，不必强行把 MSYS2 和 Git for Windows 合并成同一套程序（也不建议手动把两套工具塞进全局 `PATH`）。更稳妥的做法是保持程序各自隔离，只把两边的 **Git 提交身份** 和 **GitHub SSH 密钥** 对齐。
+### 6.1 选定一个用于推送的终端
 
-### 6.1 安装 Git for Windows（仅 Windows，已安装可跳过）
+注册或登录自己的 GitHub 账号。下面以 SSH 推送为例。Linux 使用当前终端。Windows 可以只用 MSYS2 UCRT64。如果平时用 Git Bash 推送，仍可在那里操作同一份代码。需要 Git Bash 时再安装 [Git for Windows](https://git-scm.com/downloads/win)。
 
-前往 [git-scm.com](https://git-scm.com/downloads/win) 下载安装 Git for Windows。安装向导选项较多，**绝大多数保持默认一路点 Next 即可**，只需留意两处：
+这两套 Windows 终端的主目录通常不同。在**实际推送的终端**里完成下面的验证即可。无需同步两个主目录，也无需把私钥复制到另一套环境。
 
-- **默认分支名（Initial branch name）**：建议选择 `main`（与本课程及 GitHub 默认习惯一致）。
-- **换行符（Line ending conversions）**：默认选项会在检出文件时自动转换为 Windows `CRLF`；后续编写 Bash 脚本（`.sh`）时，记得在 VS Code 右下角确认换行符为 `LF`。
+### 6.2 核对提交署名
 
-### 6.2 对齐两边的 Git 提交身份（`user.name` / `user.email`）
-
-Git for Windows 读取 `C:\Users\<用户名>\.gitconfig`，而 `MSYS2 UCRT64` 读取 `<MSYS2目录>\home\<用户名>\.gitconfig`。分别在 **Git Bash**（或 PowerShell）和 **`MSYS2 UCRT64`** 中各运行一次相同的两条命令即可完成对齐（邮箱建议填写与 GitHub 账号绑定的邮箱，或 GitHub 提供的 noreply 邮箱）：
+进入外层 `test-lab` 仓库，先查看当前署名。没有输出表示对应的值尚未配置。
 
 ```bash
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
+git config --get user.name
+git config --get user.email
 ```
 
-在两个终端中各自运行下面命令，确认 `user.name` 与 `user.email` 一致且来源文件符合预期：
+已有正确署名就跳过。否则把下面的示例替换成自己的名字和邮箱，可以选择 GitHub 提供的 noreply 邮箱。提交历史会保留署名，姓名和邮箱不用于登录。
+
+> 📌 **配置的影响范围**　下面的 `--local` 只改当前课程仓库已有的对应设置。若改用 `--global`，其他未单独设置署名的仓库也会受到影响。请勿在 `workspace/git_rescue` 里设置个人署名，那里已有练习身份。
 
 ```bash
-git config --list --show-origin
+git config --local user.name "你的名字"
+git config --local user.email "你的提交邮箱"
 ```
 
-说明：这里配置的是写入每次 Commit 元数据的**提交署名**，不是 GitHub 登录密码；与 GitHub 通信的身份认证由下面的 SSH 密钥负责。
+### 6.3 配置和验证 SSH
 
-### 6.3 配置 GitHub SSH，并让 Windows 与 MSYS2 两边共用
+1. 先运行 `ssh -T git@github.com`。首次连接时对照 [GitHub 官方主机指纹](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)，匹配才输入 `yes`。如果问候语包含你的账号并显示 `successfully authenticated`，可以跳到第 4 步。此时出现 `does not provide shell access` 或退出码 1 是正常现象。
+2. 如果提示 `Permission denied (publickey)`，先检查自己是否已有可用的公钥。已有密钥请按原来的方式使用，只有首次配置且没有可用密钥时才需要新建。
 
-**只需生成一把密钥、在 GitHub 上添加一次公钥**，再把密钥复制到 MSYS2 即可两边通用（前面 `pacman -S git` 已自动附带 `openssh`，无需额外安装 `ssh`）。
+   > ⚠️ **不要覆盖已有密钥。** 生成过程中如提示文件已存在，请回答 `n` 并停下。覆盖私钥可能导致其他服务无法登录。切勿把私钥、密钥口令、访问令牌或整个 `.ssh` 文件夹放进课程仓库。
 
-1. **生成 SSH 密钥**（Windows 在 **Git Bash** 或 PowerShell 中运行；Linux 直接在终端运行；按提示一路回车使用默认路径即可，口令 passphrase 可留空或按需设置）：
+   确认默认文件名没有被占用后，替换下面的邮箱再执行。建议为新密钥设置口令。
+
    ```bash
    ssh-keygen -t ed25519 -C "you@example.com"
    ```
-2. **查看并复制公钥**（注意文件名带 `.pub`；**切勿**把没有 `.pub` 的私钥 `id_ed25519` 发给他人或提交进 Git 仓库）：
-   ```bash
-   cat ~/.ssh/id_ed25519.pub
-   ```
-3. **将公钥添加到 GitHub**：登录 GitHub → 右上角头像 → `Settings` → `SSH and GPG keys` → `New SSH key`，标题任填（如 `My Laptop`），将整行 `ssh-ed25519 ...` 粘贴保存。
-4. **测试 Windows 侧（或 Linux）SSH 连通性**（首次连接会询问是否信任主机指纹，输入 `yes` 回车）：
-   ```bash
-   ssh -T git@github.com
-   ```
-   看到 `Hi <你的用户名>! You've successfully authenticated, but GitHub does not provide shell access.` 即说明已打通。
-5. **同步到 `MSYS2 UCRT64`（仅 Windows 需要）**：打开 `MSYS2 UCRT64`，把刚生成的一对密钥复制到 MSYS2 的 `~/.ssh/` 并同样测试。下面命令里的 `$USERPROFILE` 是 Windows 用户目录（如 `C:\Users\你的用户名`），`cygpath -u` 负责把它转换成 MSYS2 认得的 `/c/Users/...` 路径，因此不必手动改盘符：
-   ```bash
-   mkdir -p ~/.ssh && chmod 700 ~/.ssh
-   cp "$(cygpath -u "$USERPROFILE")/.ssh/id_ed25519" \
-      "$(cygpath -u "$USERPROFILE")/.ssh/id_ed25519.pub" ~/.ssh/
-   chmod 600 ~/.ssh/id_ed25519
-   ssh -T git@github.com
-   ```
-   两边都通过后，无论是 VS Code / Git Bash 还是 `MSYS2 UCRT64`，都可以直接使用 SSH 地址（`git@github.com:<用户名>/<仓库名>.git`）进行 `git clone` 和 `git push`。
 
-> **校园网 22 端口超时排错**：如果 `ssh -T git@github.com` 长时间卡住或报 `Connection timed out` / `port 22: Connection refused`，通常是网络拦截了 22 端口。可在 `~/.ssh/config`（Windows 对应 `C:\Users\<用户名>\.ssh\config`，不存在时建议用 VS Code 新建，避免系统记事本自动保存成 `config.txt`）中加入以下配置改走 GitHub 官方 443 端口：
-> ```text
-> Host github.com
->     Hostname ssh.github.com
->     Port 443
->     User git
-> ```
-> Windows 若两边都要走 443，配置好 Windows 侧后，在 `MSYS2 UCRT64` 执行 `cp "$(cygpath -u "$USERPROFILE")/.ssh/config" ~/.ssh/` 同步即可。
+3. 如果使用默认文件名，运行 `cat ~/.ssh/id_ed25519.pub`，只复制带 `.pub` 后缀的**公钥**内容。在 GitHub 的 `Settings → SSH and GPG keys → New SSH key` 添加认证公钥，随后再次执行第 1 步核对账号。
+4. 登录成功只说明 GitHub 识别了你的账号。请继续按[交卷指南](05-submit.md)设置自己的远端并推送。
 
-工具全部跑通之后，就可以进入 [01. Bash 命令行与 Git 版本控制](01-bash-and-git.md)。
+> ⚠️ **校园网连接超时**　若 22 端口不可用，可先试 `ssh -T -p 443 git@ssh.github.com`。同样先核对主机指纹。成功后在交卷指南的 `git remote add` 命令中改用 `ssh://git@ssh.github.com:443/你的用户名/你的仓库名.git` 即可。不要覆盖已有的 `~/.ssh/config`，其中可能还有其他服务器的配置。
+
+现在可以进入 [01. Bash 命令行与 Git 版本控制](01-bash-and-git.md)。

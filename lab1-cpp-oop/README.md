@@ -76,15 +76,17 @@ python3 scripts/run_tests.py --lab lab1
 如果只想单独运行某一部分测试，可以先重新编译测试程序，再向 `lab1_public_tests` 传入测试名过滤关键词（例如只测背包模块）：
 
 ```bash
-cmake --build build --target lab1_public_tests
-./build/lab1-cpp-oop/lab1_public_tests "Inventory"
+cmake -S . -B build/lab1 -DCOURSE_LAB=lab1
+cmake --build build/lab1 --target lab1_public_tests
+./build/lab1/lab1-cpp-oop/lab1_public_tests "Inventory"
 ```
 
 也可以运行附带的演示程序查看运行效果：
 
 ```bash
-cmake --build build --target dungeon_demo
-./build/lab1-cpp-oop/dungeon_demo
+cmake -S . -B build/lab1 -DCOURSE_LAB=lab1
+cmake --build build/lab1 --target dungeon_demo
+./build/lab1/lab1-cpp-oop/dungeon_demo
 ```
 
 全部实现正确时，`dungeon_demo` 的预期输出为：

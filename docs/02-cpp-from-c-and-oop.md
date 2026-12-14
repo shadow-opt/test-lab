@@ -257,8 +257,9 @@ C++ 编译器报错有时一屏几十行，往上翻到**第一条 `error:`** �
 跑 Lab 1 测试时，除了用 `python3 scripts/run_tests.py --lab lab1` 跑全套测试，也可以先重新编译测试程序，再传入关键词单独运行某个用例（注意改完代码后必须先重新编译，否则跑到的还是旧程序）：
 
 ```console
-$ cmake --build build --target lab1_public_tests
-$ ./build/lab1-cpp-oop/lab1_public_tests "Warrior"
+$ cmake -S . -B build/lab1 -DCOURSE_LAB=lab1
+$ cmake --build build/lab1 --target lab1_public_tests
+$ ./build/lab1/lab1-cpp-oop/lab1_public_tests "Warrior"
 [PASS] Warrior armor reduces damage with minimum of 1
 ----------------------------------------
 Summary: 1 passed, 0 failed, 3 skipped
