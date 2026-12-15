@@ -11,28 +11,59 @@
 | Stage 2 必做 | 恢复文件、切换分支、回到旧提交 | `checkout`、`branch`、`reset` |
 | Stage 3 选做 | 合并两个分支的修改 | `merge` |
 
-## 动手之前
+## 第一次运行
 
-先读[第 03 讲](../docs/03-cmake-filesystem-persistence.md)和[第 04 讲](../docs/04-gitlet-architecture.md)，再把你的设计写进 [DESIGN.md](DESIGN.md)。第一次读题时，可以先看完 Stage 1，弄清楚一次提交要保存什么。实现某条命令时再回来查它的具体要求。
+在课程根目录打开 Bash，整段运行以下命令。前两行配置并编译 Gitlet，最后一行不带参数启动程序。Windows 下请使用 MSYS2 UCRT64。
 
-[src/main.cpp](src/main.cpp) 已经写好。它检查命令名和参数个数，然后调用 [Repository](include/Repository.hpp) 的相应方法。请保留这些方法的签名，在 [src/Repository.cpp](src/Repository.cpp) 中实现它们。如果把某个类单独写在 `src/Commit.cpp` 之类的文件中，记得把新源文件加入 [CMakeLists.txt](CMakeLists.txt) 的 `add_executable(gitlet ...)`。
+```bash
+cmake -S . -B build/gitlet -DCOURSE_LAB=gitlet
+cmake --build build/gitlet --target gitlet
+./build/gitlet/proj-gitlet/gitlet
+```
 
-> **请在空目录里试运行 Gitlet。** `rm`、`checkout`、`reset` 和 `merge` 可能删除或覆盖文件。不要在课程源码目录、其他项目或个人文档目录里运行 `gitlet init`。Stage 1 末尾有一段可以直接运行的示例，会为你新建临时目录。
+编译成功后，最后一行会打印 `Please enter a command.`，退出码为 1。这条消息由 [main.cpp](src/main.cpp) 打印。程序已经启动，只是没有收到命令。此时不会创建仓库。
+
+下一步在临时目录试一次 `init`。**请不要在课程源码目录或个人文档目录中初始化 Gitlet。** 后面要实现的 `rm`、`checkout`、`reset` 和 `merge` 都可能删除或覆盖文件。下面的括号让终端在练习结束后仍留在课程根目录。
+
+```bash
+(
+  set -e
+  cmake -S . -B build/gitlet -DCOURSE_LAB=gitlet
+  cmake --build build/gitlet --target gitlet
+  bin="$PWD/build/gitlet/proj-gitlet/gitlet"
+  demo=$(mktemp -d)
+  cd "$demo"
+  "$bin" init
+)
+```
+
+初始代码会打印 `TODO: implement init`。这次 `main` 已经认出了命令，并调用了 [Repository.cpp](src/Repository.cpp) 中的 `Repository::init`。等你实现 Stage 0，再运行同一段命令，`init` 应当成功。第 03 讲末尾的练习会在另一个新目录里依次运行 `init` 和 `log`。
+
+## 设计和实现
+
+先读[第 03 讲](../docs/03-cmake-filesystem-persistence.md)和[第 04 讲](../docs/04-gitlet-architecture.md)，再把方案写进 [DESIGN.md](DESIGN.md)。第一次读题可以先读到 Stage 1，确定一次提交要保存哪些数据。实现具体命令时再查相应的小节。
+
+保留 [Repository.hpp](include/Repository.hpp) 中的接口。在 `.gitlet/` 里怎样安排目录、每种记录放在哪个文件，以及用哪些辅助类，由你决定。第 04 讲里的文件名只是一种安排。若另写了 `src/Commit.cpp`，记得把它加入 [CMakeLists.txt](CMakeLists.txt) 中的 `add_executable(gitlet ...)`。
 
 ## 所有命令都遵守的约定
 
-下文用 `./gitlet` 代表编译出的程序。尖括号表示要替换的参数。例如 `./gitlet add <file name>` 可以写成 `./gitlet add "my file.txt"`。
+下文用 `./gitlet` 代表编译出的程序。上例中的 `bin` 只在括号内有效。要在同一个练习仓库里接着运行 `log`，就在 `"$bin" init` 之后、右括号之前加一行 `"$bin" log`，再从课程根目录整段执行。每次重新运行都会编译修改后的代码，另建一个空目录。尖括号表示需要替换的参数。例如 `./gitlet add <file name>` 可以写成 `./gitlet add "my file.txt"`。
 
-- **成功时**，把正常输出和提示写到 `stdout`，退出码为 `0`。
-- **报错时**，仓库和工作区都要保持原样。在 `Repository` 中抛出 `std::runtime_error` 即可，`main` 会把错误信息写到 `stderr` 并返回 `1`。错误信息的措辞由你决定，但要让用户看得懂原因。测试要求程序正常退出，错误退出码在 `1` 到 `127` 之间。
-- **仓库尚未初始化时**，只有 `init` 可以运行。其他命令一律报错，不得创建 `.gitlet/`。
-- **文件名和分支名**都只占一层，不能为空，不能是 `.`、`..`，也不能包含 `/`、`\`、`:` 或换行符。文件名还不能是 `.gitlet`。可以用 `my file.txt`，不能用 `./my file.txt` 或 `sub/a.txt`。查询分支时区分大小写。
-- **提交 ID** 由 40 位小写十六进制字符组成（`0–9`、`a–f`）。凡是接收提交 ID 的命令，都要检查格式和提交是否存在，不接受缩写。
-- **时间**统一用 `utils::formatUtcTimestamp()` 或 `utils::currentUtcTimestamp()` 生成 UTC 字符串。提交信息可以包含空格、等号和换行，保存后要能原样读回。
+### 输出和错误
+
+成功时把正常输出和提示写到标准输出（`stdout`），返回 0。报错时把原因写到标准错误（`stderr`），正常退出并返回 1 到 127 之间的整数。错误信息的措辞由你决定。**报错后，仓库和工作区都要保持原样。** 仓库尚未初始化时，只有 `init` 可以运行。其他命令一律报错，不得创建 `.gitlet/`。
+
+初始代码在 `Repository` 里抛出 `std::runtime_error`，由 `main` 打印错误并返回 1。你可以沿用这种写法。抛出异常不会撤销之前写过的文件，所以要在写入前检查题面列出的报错条件。
+
+### 名称和提交记录
+
+文件名和分支名都只占一层，不能为空，不能是 `.`、`..`，也不能包含 `/`、`\`、`:` 或换行符。文件名还不能是 `.gitlet`。可以用 `my file.txt`，不能用 `./my file.txt` 或 `sub/a.txt`。查询分支时区分大小写。
+
+提交 ID 由 40 位小写十六进制字符组成（`0–9`、`a–f`）。凡是接收提交 ID 的命令，都要检查格式和提交是否存在，不接受缩写。时间统一用 `utils::formatUtcTimestamp(0)` 生成初始提交的 UTC 时间字符串，用 `utils::currentUtcTimestamp()` 取得其余提交的 UTC 时间。提交信息可以包含空格、等号和换行，保存后要能原样读回。
 
 ## Stage 0 · 在新进程里读回初始提交
 
-先实现 `Commit` 的纯文本序列化和反序列化。用序列化后的内容计算 SHA-1，作为提交 ID。`init` 和 `log` 分别在两个进程里运行，后者必须从磁盘读回前者保存的提交。
+用纯文本保存提交记录，并能从这些文本还原提交。用序列化后的内容计算 SHA-1，作为提交 ID。`init` 和 `log` 分别在两个进程里运行，后者必须从磁盘读回前者保存的提交。
 
 ### `./gitlet init`
 

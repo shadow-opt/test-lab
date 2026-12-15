@@ -10,9 +10,18 @@ cmake --build build/lab1 --target dungeon_demo
 ./build/lab1/lab1-cpp-oop/dungeon_demo
 ```
 
-先看最后一行。`main` 调用了两次 `addItem`，一共放入三瓶药。初始代码中这个函数还没有实现，输出为 `Inventory total items: 0`。从这里开始，补全 `src/` 中的 `TODO`。背包的实现可以单独测试。背包里的药不参与战斗。
+初始程序可以编译。运行结果如下。
 
-[第 02 讲](../docs/02-cpp-from-c-and-oop.md)介绍了会用到的 C++17 语法。类的接口都在 [include/](include/) 中，无需修改。建议按下面的顺序实现这三个文件。
+```text
+=== Mini Text Dungeon Arena ===
+Starting fighters: 0
+Champion: None
+Inventory total items: 0
+```
+
+`main` 已经创建了三个角色，不过 `Arena::addEntity` 还没有把他们放入竞技场，因此参赛人数为 0。最后一行的 0 来自另一个类 `Inventory`。背包里的物品不参与比赛，可以先独立完成这一部分。写好背包后再运行一次，最后一行应该变为 `Inventory total items: 3`，上面的比赛结果暂时不变。
+
+请补全 `src/` 中的 `TODO`。[第 02 讲](../docs/02-cpp-from-c-and-oop.md)介绍了会用到的 C++17 语法。类的接口都在 [include/](include/) 中，无需修改。建议按下面的顺序实现这三个文件。
 
 ## 1. 背包 · [Inventory.cpp](src/Inventory.cpp)
 
@@ -46,7 +55,7 @@ cmake --build build/lab1 --target dungeon_demo
 
 战士受伤时先看传入的伤害。`dmg <= 0` 时不扣血。正伤害经过护甲减免后，实际扣血量为 `std::max(1, dmg - armor_)`。例如护甲为 4 的 Arthur 受到 3 点伤害，仍要扣 1 点血。
 
-在 `Warrior::takeDamage` 中调用基类方法时写全 `Entity::takeDamage(...)`。直接写 `takeDamage(...)` 会再次调用战士自己的方法。
+如果战士受到了两次伤害，第一次为 0，第二次为 1，那么这两次合计应当只扣 1 点血。这个例子可以检查最低伤害规则的适用范围。
 
 ### 哥布林 Goblin
 

@@ -21,14 +21,14 @@ git rev-parse --show-toplevel
 git remote -v
 ```
 
-如果从课程仓库克隆，`origin` 通常还指向课程原仓库。保留它，另外添加一个名为 `submission` 的远端。把下面的用户名和仓库名替换成自己的。已经有同名远端时先核对地址，匹配就跳过添加步骤。
+第二条命令列出本地保存的远端名称和地址。`(fetch)` 所在的行用于取回代码，`(push)` 所在的行用于推送。若从课程仓库克隆，`origin` 通常还指向课程原仓库。保留它，另外添加一个名为 `submission` 的远端。把下面的用户名和仓库名替换成自己的。已经有同名远端时先核对地址，匹配就跳过添加步骤。
 
 ```bash
 git remote add submission git@github.com:你的用户名/你的仓库名.git
 git remote get-url --push submission
 ```
 
-> **推送前核对目标。** 如果已有可用的 GitHub HTTPS 推送环境，也可把上面的 SSH 地址换成自己仓库的 HTTPS 地址。不要把令牌写进地址。下面以个人仓库的 `main` 分支为例。
+检查最后一行输出，地址里的账号和仓库名应当属于你自己的仓库。一个远端的推送地址和取回地址可能不同。下面用 `--push` 读出推送地址，查询提交和重新克隆时都用这个地址。如果已有可用的 GitHub HTTPS 推送环境，也可把上面的 SSH 地址换成自己仓库的 HTTPS 地址。不要把令牌写进地址。下面以个人仓库的 `main` 分支为例。
 
 ## 2. 导出 Lab 0 并选择需要提交的文件
 
@@ -36,7 +36,7 @@ git remote get-url --push submission
 
 导出时，脚本读取练习仓库的 `main` 和 `feature/shield`。如果刚刚解决了 `config.txt` 的冲突，但还没有完成合并提交，导出的 `main` 仍然指向合并之前的位置。
 
-> **再次导出会覆盖 `git_rescue.bundle`。** 它保存 `main` 和 `feature/shield` 两个分支及其可达提交，包括署名和历史文件。练习仓库只放题目文件。尚未提交的修改、个人 Git 配置和 reflog 不会随文件导出。
+**再次导出会覆盖 `git_rescue.bundle`。** 它保存 `main` 和 `feature/shield` 两个分支及其可达提交，包括署名和历史文件。练习仓库只放题目文件。尚未提交的修改、个人 Git 配置和 reflog 不会随文件导出。
 
 每次修改 Part B 后，先在练习仓库里完成提交，确认当前分支为 `main`。回到外层根目录后，若两部分都已完成，运行以下命令。`&&` 保证导出成功后才会暂存文件。
 
@@ -71,23 +71,23 @@ git diff --cached --stat
 ```bash
 git commit -m "提交本阶段的实现" && git push submission HEAD:main
 git rev-parse HEAD
-git ls-remote submission refs/heads/main
+url=$(git remote get-url --push submission) && git ls-remote "$url" refs/heads/main
 ```
 
-如果已经提交过且没有新改动，单独运行 `git push submission HEAD:main`。`git rev-parse HEAD` 显示本地提交 ID，`git ls-remote` 输出的第一列是远端提交 ID。两者应该相同。在 GitHub 打开自己的 `main` 分支，再核对实现文件和已完成部分。
+`HEAD:main` 左边的 `HEAD` 表示本地当前提交，右边的 `main` 是要更新的远端分支。即使本地分支另有名字，远端要核对的仍然是 `main`。如果已经提交过且没有新改动，单独运行 `git push submission HEAD:main`。`git rev-parse HEAD` 显示本地提交 ID，`git ls-remote` 输出的第一列是远端提交 ID。两者应该相同。在 GitHub 打开自己的 `main` 分支，再核对实现文件和已完成部分。
 
-> **推送被拒绝时先停下。** 检查远端地址、账号和远端已有提交。不要强制推送覆盖已有历史。`git commit` 只保存在本机，推送失败时远端分支仍未更新。
+如果推送被拒绝，本机上的提交仍然保留。先检查远端地址、账号和远端已有提交。**不要强制推送覆盖已有历史。** 排除原因后可以重新推送同一次提交。
 
 ## 4. 从 GitHub 重新克隆
 
-自己的目录里可能留着忘记提交的头文件或上次编译的结果。最直接的检查办法是重新克隆一份，在新目录里运行测试。
+两个 ID 相同，只能说明远端已有这次提交。假设新建了 `Commit.hpp`，却忘了把它加入 Git，本机编译仍然能找到它。重新克隆得到的目录里只有提交过的文件，编译时就会发现缺少这个头文件。最直接的检查办法是重新克隆一份，在新目录里运行测试。
 
 **推送和编译用同一个 Bash 终端时**，可以整段执行下面的命令。括号内任一步失败就停止，结束后仍在原目录。
 
 ```bash
 (
   set -e
-  url=$(git remote get-url submission)
+  url=$(git remote get-url --push submission)
   check_dir=$(mktemp -d)
   echo "核对目录 $check_dir"
   git clone --branch main --single-branch "$url" "$check_dir/test-lab"
@@ -101,7 +101,7 @@ git ls-remote submission refs/heads/main
 ```bash
 (
   set -e
-  url=$(git remote get-url submission)
+  url=$(git remote get-url --push submission)
   check_dir=$(mktemp -d)
   git clone --branch main --single-branch "$url" "$check_dir/test-lab"
   cygpath -m "$check_dir/test-lab"
