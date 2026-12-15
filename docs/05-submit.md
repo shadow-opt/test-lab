@@ -34,22 +34,22 @@ git remote get-url --push submission
 
 ### Lab 0 要多交一份历史
 
-导出时，脚本读取练习仓库的 `main` 和 `feature/shield`。如果刚刚解决了 `config.txt` 的冲突，但还没有完成合并提交，导出的 `main` 仍然指向合并之前的位置。
+在练习仓库的 `main` 上完成合并提交，再回到外层课程根目录。合并没完成或工作区还有改动时，导出脚本会报错。**导出失败时，原有的 `git_rescue.bundle` 不会更新。**
 
-**再次导出会覆盖 `git_rescue.bundle`。** 它保存 `main` 和 `feature/shield` 两个分支及其可达提交，包括署名和历史文件。练习仓库只放题目文件。尚未提交的修改、个人 Git 配置和 reflog 不会随文件导出。
-
-每次修改 Part B 后，先在练习仓库里完成提交，确认当前分支为 `main`。回到外层根目录后，若两部分都已完成，运行以下命令。`&&` 保证导出成功后才会暂存文件。
+Part A 和 Part B 都完成后，执行下面三行。第一行把 `main` 和 `feature/shield` 的历史写入 `git_rescue.bundle`，再次导出会覆盖上一份。它包含这两个分支上的提交、署名和历史文件，练习仓库里只放题目文件。后两行在导出成功后才会执行。
 
 ```bash
-python3 scripts/run_tests.py --lab lab0
 python3 lab0-bash-git/starter/lab0_history.py &&
-git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt lab0-bash-git/git_rescue.bundle
+git add --chmod=+x -- lab0-bash-git/collect.sh &&
+git add -- lab0-bash-git/tokens.txt lab0-bash-git/git_rescue.bundle
 ```
 
 如果只交一部分，按下面对应的方式暂存。不要把 `workspace/` 或备份目录加入外层仓库。
 
-- **只交 Part A** 时，运行 `git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt` 即可，无需导出历史。
+- **只交 Part A** 时，先运行 `git add --chmod=+x -- lab0-bash-git/collect.sh`，再运行 `git add -- lab0-bash-git/tokens.txt`，无需导出历史。
 - **只交 Part B** 时，先运行 `python3 lab0-bash-git/starter/lab0_history.py`。导出成功后，运行 `git add -- lab0-bash-git/git_rescue.bundle`。
+
+Windows 上能运行的脚本，到了 Linux 可能报 `Permission denied`。这里的 `--chmod=+x` 让 Git 记住脚本可以执行。只给 `collect.sh` 加这个选项。
 
 ### 选择源文件，核对提交清单
 
@@ -57,26 +57,35 @@ Lab 1 和 Gitlet 按实际进度选择对应的行。Gitlet 拆分模块时请�
 
 ```bash
 git add -- lab1-cpp-oop/src
-git add -- proj-gitlet/src proj-gitlet/include proj-gitlet/CMakeLists.txt proj-gitlet/DESIGN.md
+git add -- proj-gitlet/src proj-gitlet/include proj-gitlet/CMakeLists.txt
 git status --short
 git diff --cached --stat
 ```
 
-回想第 01 讲里出现过的 `AM a.txt`。如果你看到 `AM lab0-bash-git/collect.sh`，说明暂存之后又改过脚本。想交最新版本，就再执行一次 `git add -- lab0-bash-git/collect.sh`。如果看到 `??` 开头的新源文件，它还没有加入暂存区。
+回想第 01 讲里出现过的 `AM a.txt`。如果你看到 `AM lab0-bash-git/collect.sh`，说明暂存之后又改过脚本。想交最新版本，就再执行一次 `git add --chmod=+x -- lab0-bash-git/collect.sh`。如果看到 `??` 开头的新源文件，它还没有加入暂存区。
 
 若发现暂存了不该上传的文件，可以用 `git restore --staged -- 文件路径` 取消暂存，磁盘上的文件仍会保留。不要上传构建产物、密钥、口令、个人配置或任何教师端材料。
 
 ## 3. 提交并推送
 
+把引号里的文字换成这次完成的工作。已经提交过且没有新改动时，只运行第二行。
+
 ```bash
-git commit -m "提交本阶段的实现" && git push submission HEAD:main
+git commit -m "让 collect.sh 在没有匹配行时也生成空文件"
+git log -1 --format=full
+```
+
+第二行显示最近一次提交。第一次交卷或换了终端时，看一眼 `Author` 和 `Commit` 后面的邮箱。能读到历史的人也能看到这些地址。若想使用 GitHub 的 `noreply` 邮箱，见[环境配置第 6.2 节](00-setup.md)。改配置只影响今后的提交。如果已有记录里有不想公开的邮箱，先别推送。
+
+确认无误后再推送。
+
+```bash
+git push submission HEAD:main
 git rev-parse HEAD
 url=$(git remote get-url --push submission) && git ls-remote "$url" refs/heads/main
 ```
 
-`HEAD:main` 左边的 `HEAD` 表示本地当前提交，右边的 `main` 是要更新的远端分支。即使本地分支另有名字，远端要核对的仍然是 `main`。如果已经提交过且没有新改动，单独运行 `git push submission HEAD:main`。`git rev-parse HEAD` 显示本地提交 ID，`git ls-remote` 输出的第一列是远端提交 ID。两者应该相同。在 GitHub 打开自己的 `main` 分支，再核对实现文件和已完成部分。
-
-如果推送被拒绝，本机上的提交仍然保留。先检查远端地址、账号和远端已有提交。**不要强制推送覆盖已有历史。** 排除原因后可以重新推送同一次提交。
+`HEAD:main` 左边的 `HEAD` 表示本地当前提交，右边的 `main` 是要更新的远端分支。即使本地分支另有名字，远端要核对的仍然是 `main`。`git rev-parse HEAD` 显示本地提交 ID，`git ls-remote` 输出的第一列是远端提交 ID。两者应该相同。在 GitHub 打开自己的 `main` 分支，再核对实现文件和已完成部分。
 
 ## 4. 从 GitHub 重新克隆
 
@@ -110,8 +119,14 @@ url=$(git remote get-url --push submission) && git ls-remote "$url" refs/heads/m
 
 只完成部分任务时，可以把 `--lab all` 换成 `--lab lab0`、`--lab lab1` 或 `--lab gitlet --stage 0` 等选项。
 
-`--lab lab0` 会同时检查 Part A 和 Part B。只交其中一部分时，另一部分会显示 `FAIL`，请分别查看两项结果。
+`--lab lab0` 分别列出 Part A 和 Part B 的结果。新克隆里只交了 A 时，A 通过会显示 `PASS`，B 显示 `MISSING`。如果已经交了文件但测试没有通过，对应部分显示 `FAIL`。两部分都通过时，整条自测命令才返回 0。
 
 新克隆里没有 `workspace/` 是正常的。**不要先初始化 Lab 0**。自测会从 `git_rescue.bundle` 临时还原 Part B 的历史。如果你交了 Part B 却收到缺少该文件的提示，回到原来的目录重新导出、提交并推送。核对结束后可在文件管理器里确认路径并移走临时副本。
 
 按招新通知提供自己的 GitHub 仓库链接。建议同时注明分支和对应的提交 ID，便于核对。
+
+## 推送失败时
+
+推送被拒绝后，本机提交仍在。先检查远端地址、账号和远端已有提交。**不要强制推送覆盖已有历史。**
+
+如果提示 `shallow update not allowed`，运行 `git rev-parse --is-shallow-repository`。输出 `true` 说明本地只取回了部分历史。用 `git remote -v` 确认 `origin` 仍指向有完整历史的课程原仓库后，运行 `git fetch --unshallow origin` 补齐历史，再运行 `git push submission HEAD:main`。

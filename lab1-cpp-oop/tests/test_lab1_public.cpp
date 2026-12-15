@@ -59,6 +59,27 @@ TEST_CASE("Inventory add, use, count, and sorted listing") {
     CHECK_EQ(items[0].second, 4);
 }
 
+TEST_CASE("Arena duel computes the counterattack after the first hit") {
+    Warrior a("A", 6, 6, 0);
+    Goblin b("B", 10, 3);
+    const auto winner = Arena::duel(a, b);
+    REQUIRE(winner.has_value());
+    CHECK_EQ(*winner, std::string("B"));
+    CHECK_EQ(a.hp(), 0);
+    CHECK_EQ(b.hp(), 4);
+}
+
+TEST_CASE("Arena battleRoyale carries the winner's remaining HP into the next duel") {
+    Arena arena;
+    arena.addEntity(std::make_unique<Warrior>("A", 10, 5, 0));
+    arena.addEntity(std::make_unique<Warrior>("B", 10, 6, 0));
+    arena.addEntity(std::make_unique<Warrior>("C", 10, 4, 0));
+    // A wins with 4 HP. C's first counterattack ends the second duel.
+    const auto winner = arena.battleRoyale();
+    REQUIRE(winner.has_value());
+    CHECK_EQ(*winner, std::string("C"));
+}
+
 TEST_CASE("Arena duel and battleRoyale with polymorphism and std::optional") {
     Warrior tankA("WallA", 100, 0, 5);
     Warrior tankB("WallB", 100, 0, 5);

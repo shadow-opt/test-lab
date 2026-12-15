@@ -256,7 +256,34 @@ $ echo "$?"
 
 `wc -c` 数的是字节数。正常情况下会打印两个 0。如果脚本没有创建文件，Bash 在处理 `<` 时就会报错。如果只看到一个 0，先检查有日志却没有匹配行时的退出码。也不要把所有错误一律改成成功。输出目录不存在时，使用脚本的人需要知道文件没有写出来。
 
-Part A 交的是 `collect.sh` 和默认目录生成的 `tokens.txt`。上面的空输入检查另用了临时文件，保留了这份结果。
+### 如果日志里还记了时间和设备名
+
+调试电机时，两块驱动板可能报出同一个编号。假设采集程序还重复写入了一行。先看这三行，想一想哪些信息应该出现在结果里。
+
+```text
+[10:03] motor-2 SECRET_TOKEN:amber-beacon-17
+[10:04] motor-3 SECRET_TOKEN:amber-beacon-17
+[10:03] motor-2 SECRET_TOKEN:amber-beacon-17
+```
+
+如果只留下编号，就看不出两块板都报过这条消息。题目要求按整行去重，第一行和第三行只留一份，第二行也要保留。在 `lab0-bash-git/` 里试一下。
+
+```bash
+(
+  set -e
+  d=$(mktemp -d)
+  mkdir "$d/robot logs"
+  printf '%s\n' '[10:03] motor-2 SECRET_TOKEN:amber-beacon-17' \
+    '[10:04] motor-3 SECRET_TOKEN:amber-beacon-17' \
+    '[10:03] motor-2 SECRET_TOKEN:amber-beacon-17' > "$d/robot logs/driver.log"
+  ./collect.sh "$d/robot logs" "$d/result.txt"
+  cat "$d/result.txt"
+)
+```
+
+如果文件是空的，检查你有没有要求 `SECRET_TOKEN:` 必须出现在行首。如果只看到一行，检查交给 `sort` 的内容里还剩不剩时间和设备名。
+
+Part A 交的是 `collect.sh` 和默认目录生成的 `tokens.txt`。上面几次检查另用了临时文件，保留了这份结果。
 
 ## Git 保存的是哪一版
 
@@ -264,7 +291,7 @@ Part A 交的是 `collect.sh` 和默认目录生成的 `tokens.txt`。上面的�
 
 在终端里，选择要保存的内容和创建提交是两步。先用 `git add` 选好文件的版本，再用 `git commit` 把选好的内容一起记下来。两步之间仍然可以编辑文件。下面用一行文字代替整份脚本，检查 Git 在哪一步读了文件。
 
-这段练习在新建的临时目录里创建仓库。`git init -b main` 把初始分支命名为 `main`。`--local` 只设置这份练习仓库的署名。两处 `-q` 省略了初始化和提交时的常规提示。请整段运行。
+这段练习在新建的临时目录里创建仓库。`git init -b main` 把初始分支命名为 `main`。这里用 `--local` 给临时仓库取一个练习用的署名。即使你还没配置个人邮箱，也能做完这次实验。回到课程仓库后，Git 仍然沿用你自己的署名。两处 `-q` 省略了初始化和提交时的常规提示。请整段运行。
 
 ```bash
 (
@@ -428,7 +455,7 @@ SHIELD=enabled
 
 沿着箭头往回走，永远不会回到出发点。我们把这样的图叫作有向无环图（DAG）。到 Gitlet 的选做部分，你会亲自写一个程序，在这样的图里找出上面 `git merge-base` 找到的那次提交。
 
-现在你在 `workspace/git_rescue`。回到 [Lab 0 的自测和交卷部分](../lab0-bash-git/README.md)，按说明回到课程根目录。用题面给出的脚本把练习历史导出为 `git_rescue.bundle`，和作业一起提交。
+现在你在 `workspace/git_rescue`。回到 [Lab 0 的自测和交卷部分](../lab0-bash-git/README.md)，按说明回到课程根目录。按[交卷指南](05-submit.md)把练习历史导出为 `git_rescue.bundle`，和作业一起提交。
 
 ## 常用的文件命令
 

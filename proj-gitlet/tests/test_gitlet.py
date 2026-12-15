@@ -144,7 +144,8 @@ def test_stage2_checkout_branch_reset(binary: Path) -> list[str]:
         v1_id = extract_commit_ids(run_ok(binary, cwd, "log"))[0]
 
         run_ok(binary, cwd, "branch", "dev")
-        (cwd / "a.txt").write_text("v2-master\n", encoding="utf-8", newline="\n")
+        run_fail(binary, cwd, "checkout", "Dev")
+        (cwd / "a.txt").write_bytes(b"v2-master")
         run_ok(binary, cwd, "add", "a.txt")
         run_ok(binary, cwd, "commit", "v2 on master")
 
@@ -153,8 +154,10 @@ def test_stage2_checkout_branch_reset(binary: Path) -> list[str]:
             errs.append("checkout <commit_id> -- a.txt failed to restore v1")
 
         run_ok(binary, cwd, "checkout", "--", "a.txt")
-        if (cwd / "a.txt").read_text(encoding="utf-8") != "v2-master\n":
-            errs.append("checkout -- a.txt failed to restore HEAD version")
+        restored = (cwd / "a.txt").read_bytes()
+        if restored != b"v2-master":
+            errs.append(f"checkout -- a.txt must preserve the exact bytes, "
+                        f"expected b'v2-master' without a newline, got {restored!r}")
 
         run_ok(binary, cwd, "checkout", "dev")
         if (cwd / "a.txt").read_text(encoding="utf-8") != "v1\n":

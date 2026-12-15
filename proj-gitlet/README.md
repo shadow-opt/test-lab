@@ -41,7 +41,7 @@ cmake --build build/gitlet --target gitlet
 
 ## 设计和实现
 
-先读[第 03 讲](../docs/03-cmake-filesystem-persistence.md)和[第 04 讲](../docs/04-gitlet-architecture.md)，再把方案写进 [DESIGN.md](DESIGN.md)。第一次读题可以先读到 Stage 1，确定一次提交要保存哪些数据。实现具体命令时再查相应的小节。
+先读[第 03 讲](../docs/03-cmake-filesystem-persistence.md)和[第 04 讲](../docs/04-gitlet-architecture.md)，[DESIGN.md](DESIGN.md) 里有几道帮助你整理思路的问题，可以用它记笔记，无需填写或提交。第一次读题可以先读到 Stage 1，确定一次提交要保存哪些数据。实现具体命令时再查相应的小节。
 
 保留 [Repository.hpp](include/Repository.hpp) 中的接口。在 `.gitlet/` 里怎样安排目录、每种记录放在哪个文件，以及用哪些辅助类，由你决定。第 04 讲里的文件名只是一种安排。若另写了 `src/Commit.cpp`，记得把它加入 [CMakeLists.txt](CMakeLists.txt) 中的 `add_executable(gitlet ...)`。
 
@@ -284,4 +284,4 @@ python3 scripts/run_tests.py --lab gitlet --stage 3
 python3 scripts/run_tests.py --lab gitlet  # 分别报告必做和选做结果
 ```
 
-完成后按[交卷指南](../docs/05-submit.md)上传代码、设计文档和构建所需的文件。
+完成后按[交卷指南](../docs/05-submit.md)上传代码和构建所需的文件。

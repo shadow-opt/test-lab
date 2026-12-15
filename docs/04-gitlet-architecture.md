@@ -67,7 +67,7 @@ HEAD → master → C0
 
 这就是 `init` 成功结束时的仓库。`C0` 没有父提交，文件表也是空的。它的提交信息是 `initial commit`，时间用 `utils::formatUtcTimestamp(0)`。你只需要让另一个进程从左端读到右端，并把 `C0` 打印出来。
 
-可以把 `HEAD` 存成一个只有分支名的文件，每条分支也各占一个文件。也可以把分支名和提交 ID 放在同一张表里。选好以后，先把你打算写进 `.gitlet/` 的文件画在 [DESIGN.md](../proj-gitlet/DESIGN.md) 里。假装自己是刚启动的 `log`，从图上一个文件一个文件地读过去。凡是得靠你记得上一个进程做过什么才能继续的地方，就还缺一条记录。
+可以把 `HEAD` 存成一个只有分支名的文件，每条分支也各占一个文件。也可以把分支名和提交 ID 放在同一张表里。如果想画一张目录图，可以用 [DESIGN.md](../proj-gitlet/DESIGN.md) 里的例子。假装自己是刚启动的 `log`，从图上一个文件一个文件地读过去。凡是得靠你记得上一个进程做过什么才能继续的地方，就还缺一条记录。
 
 一次提交要用到两个容易混淆的编号。假设先提交一份内容为 `wug v1` 的文件，后来只改了文件名，提交说明也改了。文件里的六个字节没动，Blob ID 仍以 `6206` 开头。提交中记下的名字、说明和父提交都变了，因而新提交有自己的 ID。读取 `log` 用的是后一个编号，恢复单个文件时才会用到前一个。
 
@@ -187,9 +187,41 @@ HEAD → master → C0
 
 只取回一个文件，`backup.txt` 就不会出现。另两条命令都会恢复它。区别在于，切换分支后星号在 `master` 旁边，重置后星号仍在 `dev` 旁边，但这时 `dev` 也指向了 `C2`。如果现在提交一个新文件，哪条分支会向前走一步？
 
+### 恢复出来的内容一样吗
+
+假设你在调电机，把一次试车用的参数 `kp=12` 加进了暂存区。下一趟准备试 `kp=15`，你先改了文件，随后才想起上一趟的参数还没提交。现在执行 `commit` 应该记住哪一个值？提交以后，磁盘上又是哪一个值？
+
+完成 Stage 2 后，可以在课程根目录整段运行。这里用 `printf` 写入五个字节，特意不在末尾加换行。
+
+```bash
+(
+  set -e
+  cmake -S . -B build/gitlet -DCOURSE_LAB=gitlet
+  cmake --build build/gitlet --target gitlet
+  bin="$PWD/build/gitlet/proj-gitlet/gitlet"
+  d=$(mktemp -d)
+  cd "$d"
+  "$bin" init
+  printf 'kp=12' > pid.txt
+  "$bin" add pid.txt
+  printf 'kp=15' > pid.txt
+  "$bin" commit "record the tested gain"
+  cat pid.txt
+  echo
+  "$bin" checkout -- pid.txt
+  cat pid.txt
+  echo
+  wc -c < pid.txt
+)
+```
+
+编译信息之后应当依次看到 `kp=15`、`kp=12` 和 `5`。第一次读到的是你准备试的新值。第二次读到的是 `add` 时保存的值。这里的 `echo` 只负责在终端上另起一行。
+
+如果第二次仍是 `kp=15`，检查 `commit` 有没有重新读取工作区。如果读到 `kp=12`，字节数却是 6，检查保存或恢复时有没有多写一个换行。编辑器里看起来相同的两份文件，算出的 Blob ID 可能不同。
+
 ### 分支名和文件名
 
-仓库里只有 `master` 时，试着查找 `MASTER`。默认不区分文件名大小写的文件系统可能会告诉你 `heads/MASTER` 存在。可以用 `utils::plainFilenamesIn` 读出实际名称，再按字符串精确比较。把所有分支存在一张映射表里也可以。任何名字拼进路径之前，都要按题面检查是否合法。
+仓库里只有 `master` 时，试着查找 `MASTER`。默认不区分文件名大小写的文件系统可能会告诉你 `heads/MASTER` 存在。可以用 `utils::plainFilenamesIn` 读出实际名称，再按字符串精确比较。如果还要同时保存 `Dev` 和 `dev`，可以把分支名和提交 ID 作为一张表里的两列。这样即使磁盘把两个文件名当成同一个，程序也能分别更新这两条记录。任何名字拼进路径之前，都要按题面检查是否合法。
 
 ## Stage 3 · 哪一边改了文件（选做）
 
@@ -315,7 +347,7 @@ C4 → C2 ─────→ C1 → C0
 
 ## 开始写代码以前
 
-翻回 [DESIGN.md](../proj-gitlet/DESIGN.md)。如果还拿不准怎么安排目录，先把这一讲中 `draft` 已经暂存、工作区却写着 `final` 的那一刻画出来。合上讲义，只看你画的文件，分别说说 `log`、`status` 和 `commit` 会去读哪里。
+如果还拿不准怎么安排目录，先把这一讲中 `draft` 已经暂存、工作区却写着 `final` 的那一刻画出来。合上讲义，只看你画的文件，分别说说 `log`、`status` 和 `commit` 会去读哪里。
 
 这些记录可以先用 `Repository.cpp` 里的辅助结构体表示，也可以把 `Commit` 和 `StagingArea` 分到独立文件里。新增的 `.cpp` 别忘了加入 [CMakeLists.txt](../proj-gitlet/CMakeLists.txt)。每次写完一个阶段，在课程根目录选相应的一行自测。
 

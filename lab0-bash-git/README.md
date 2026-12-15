@@ -14,7 +14,7 @@
 cd lab0-bash-git && python3 starter/setup_lab0.py
 ```
 
-脚本会在 `workspace/maze/` 生成日志，在 `workspace/git_rescue/` 创建一个独立的 Git 仓库。这个练习仓库使用本地署名 `Student <student@cpp-gitlet.local>`，不会修改你的全局配置。可以在练习仓库中用 `git config --list --show-origin` 核对。
+脚本会在 `workspace/maze/` 生成日志，在 `workspace/git_rescue/` 创建一个独立的 Git 仓库。这个练习仓库使用本地署名 `Student <student@cpp-gitlet.local>`，不会修改你的全局配置。在 `workspace/git_rescue/` 里运行 `git config --show-origin --get user.email` 就能看到这个邮箱来自哪份配置。
 
 重新运行初始化脚本会保留已有进度。
 
@@ -31,7 +31,7 @@ SECRET_TOKEN:amber-beacon-17
 SECRET_TOKEN:silver-falcon-23
 ```
 
-你要留下包含 `SECRET_TOKEN:` 的整行。相同的线索只保留一次，按字典序排列。这一组日志应该输出两行。
+你要留下包含 `SECRET_TOKEN:` 的整行。它可以出现在行中间，前面的时间、设备名等也要保留。只有整行相同才算重复。去重后按字典序排列，这一组日志应该输出两行。
 
 ```text
 SECRET_TOKEN:amber-beacon-17
@@ -100,7 +100,7 @@ git status
 git log --oneline --graph --all
 ```
 
-当前分支应是 `main`，工作区应当干净。检查提交图，确认合并提交有两个父提交，沿其中一条线可以回到 `feature/shield`。只把文件改成上面的内容还不能证明你合并了分支。
+当前分支应是 `main`，工作区应当干净。找到刚才的合并提交。它应当有两个父提交，一个是合并前的 `main`，另一个是 `feature/shield` 指向的提交。
 
 ## 自测和交卷
 
@@ -110,15 +110,6 @@ git log --oneline --graph --all
 python3 scripts/run_tests.py --lab lab0
 ```
 
-### 把练习历史交到 GitHub
-
-练习仓库有独立的提交历史。只推送外层代码会漏交 Part B。 在外层根目录执行下列命令，导出练习仓库的 `main` 和 `feature/shield` 分支。再次导出会更新已有的同名 bundle，导出前请先检查练习仓库中没有个人文件。
-
-```bash
-python3 lab0-bash-git/starter/lab0_history.py &&
-git add -- lab0-bash-git/collect.sh lab0-bash-git/tokens.txt lab0-bash-git/git_rescue.bundle
-```
-
-按[GitHub 交卷指南](../docs/05-submit.md)提交并推送，使用新克隆验证结果。若只完成一部分，指南也给出了分开提交的方法。不要直接提交 `workspace/`。
+练习仓库有独立的提交历史，只推送外层代码会漏交 Part B。按[交卷指南第 2 节](../docs/05-submit.md)把历史导出为 `git_rescue.bundle`，再提交和推送。修改过 Part B 就要重新导出。只完成一部分时，指南里也有分开提交的方法。
 
 接下来读[第 02 讲](../docs/02-cpp-from-c-and-oop.md)，准备做 Lab 1。

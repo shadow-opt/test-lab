@@ -61,12 +61,24 @@ def configure_and_build(lab: str, target: str) -> bool:
     return run_step(cmd, cwd=ROOT, timeout=BUILD_TIMEOUT_SEC)
 
 
-def run_lab0() -> bool:
-    script = ROOT / "lab0-bash-git" / "tests" / "test_lab0.py"
-    if not script.is_file():
-        print("[SKIP] Lab 0 test script not found.")
-        return False
-    return run_step([sys.executable, str(script)], cwd=ROOT / "lab0-bash-git", timeout=TEST_TIMEOUT_SEC)
+def run_lab0() -> list[tuple[str, str, bool]]:
+    lab = ROOT / "lab0-bash-git"
+    script = lab / "tests" / "test_lab0.py"
+    parts = {
+        "A": (lab / "collect.sh").is_file() or (lab / "tokens.txt").is_file(),
+        "B": (lab / "workspace/git_rescue/.git").is_dir() or (lab / "git_rescue.bundle").is_file(),
+    }
+    rows = []
+    for part, present in parts.items():
+        title = f"Lab 0 Part {part}"
+        if not present:
+            print(f"[MISSING] {title}: " + ("collect.sh and tokens.txt" if part == "A"
+                                         else "workspace/git_rescue or git_rescue.bundle"))
+            rows.append((title, "MISSING", True))
+            continue
+        ok = run_step([sys.executable, str(script), "--part", part], cwd=lab)
+        rows.append((title, "PASS" if ok else "FAIL", True))
+    return rows
 
 
 def run_lab1() -> bool:
@@ -123,8 +135,7 @@ def main() -> int:
     for key in selected:
         if key == "lab0":
             print("\n================ Lab 0: Bash & Git ================")
-            ok = run_lab0()
-            summary_rows.append(("Lab 0: Bash & Git", "PASS" if ok else "FAIL", True))
+            summary_rows.extend(run_lab0())
         elif key == "lab1":
             print("\n================ Lab 1: C++ Core & OOP ================")
             ok = run_lab1()

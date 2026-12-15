@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -13,7 +14,7 @@ from pathlib import Path
 LAB0_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(LAB0_DIR / "starter"))
 import setup_lab0  # noqa: E402
-from lab0_history import git_env, rescue_repo  # noqa: E402
+from lab0_history import git, git_env, rescue_repo  # noqa: E402
 
 
 CMD_TIMEOUT_SEC = 15
@@ -77,6 +78,24 @@ def test_part_a_collect_script() -> list[str]:
         actual = [line.strip() for line in out_file.read_text(encoding="utf-8").splitlines() if line.strip()]
         if actual != expected:
             errors.append(f"Token mismatch!\n  Expected: {expected}\n  Actual:   {actual}")
+
+        # A device may repeat a report, and two devices may report the same token.
+        logs = tmp_path / "robot logs"
+        logs.mkdir()
+        first = "[10:03] motor-2 SECRET_TOKEN:amber-beacon-17"
+        second = "[10:04] motor-3 SECRET_TOKEN:amber-beacon-17"
+        (logs / "driver.log").write_text(
+            f"{second}\n{first}\n{first}\n", encoding="utf-8", newline="\n"
+        )
+        result = tmp_path / "device reports.txt"
+        res = run_cmd([bash, str(script), str(logs), str(result)], cwd=tmp_path)
+        if res.returncode or not result.is_file():
+            errors.append(f"collect.sh failed on device logs (exit {res.returncode}): {res.stderr.strip()}")
+        else:
+            lines = result.read_text(encoding="utf-8").splitlines()
+            if lines != [first, second]:
+                errors.append(f"Keep the entire matching line, including the device name.\n"
+                              f"  Expected: {[first, second]}\n  Actual:   {lines}")
 
     tokens_file = LAB0_DIR / "tokens.txt"
     if not tokens_file.is_file():
@@ -142,21 +161,29 @@ def check_rescue(repo: Path) -> list[str]:
                 f"  Actual lines:   {actual_lines}"
             )
 
-    # Check feature/shield is merged into main
-    merge_check = run_cmd(["git", "merge-base", "--is-ancestor", "feature/shield", "main"], cwd=repo)
-    if merge_check.returncode != 0:
-        errors.append("Branch 'feature/shield' is not an ancestor of 'main' (did you git merge feature/shield?)")
+    # A later commit on main is fine. An unrelated merge is not evidence of this one.
+    shield = git(repo, "rev-parse", "--verify", "refs/heads/feature/shield")
+    merges = git(repo, "log", "--first-parent", "--merges", "--format=%P", "main")
+    parents = (line.split() for line in merges.splitlines())
+    if not any(len(pair) == 2 and shield in pair for pair in parents):
+        errors.append("Expected a two-parent merge of feature/shield on main. "
+                      "Check git log --oneline --graph --all.")
 
     return errors
 
 
 def main() -> int:
-    tests = [
-        ("Lab 0 Part A: Bash collect.sh", test_part_a_collect_script),
-        ("Lab 0 Part B: Git rescue", test_part_b_git_rescue),
-    ]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--part", choices=("A", "B"))
+    args = parser.parse_args()
+    tests = {
+        "A": ("Lab 0 Part A: Bash collect.sh", test_part_a_collect_script),
+        "B": ("Lab 0 Part B: Git rescue", test_part_b_git_rescue),
+    }
     failed = 0
-    for name, fn in tests:
+    for part, (name, fn) in tests.items():
+        if args.part and part != args.part:
+            continue
         try:
             errs = fn()
         except subprocess.TimeoutExpired:
